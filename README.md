@@ -1,15 +1,17 @@
-# All Star Burgers
+# Chaisto
 
 A single-page, scroll-driven cinematic site for a fictional smash-burger brand.
 The whole page has one job: make you hungry in twelve seconds of scrolling, then
 hand you a menu.
 
-The signature moment is a **scroll-scrubbed exploded burger** — the sandwich
-dollies toward the camera, separates into eight layers in mid-air, then
-reassembles into an annotated spec sheet. Everything else on the page stays
-quiet so that lands.
+The signature moment is a **scroll-scrubbed exploded sandwich** — the client's
+own reference film of the chicken sandwich turning slowly while its eight
+layers separate in mid-air, cut into registered alpha frames and mapped onto
+scroll. The next scene holds the exploded frame as an annotated spec sheet,
+and scene 03 plays the same film backwards to rebuild it. Everything else on
+the page stays quiet so that lands.
 
-> **All Star Burgers is a fictional brand built as a demo.** The wordmark, badge,
+> **Chaisto is a fictional cafe brand built as a demo.** The wordmark, badge,
 > packaging print and copy are original work. Nothing here represents a real
 > restaurant.
 
@@ -51,9 +53,9 @@ Under `prefers-reduced-motion: reduce` Lenis is never started, no pin is ever
 created, and every scrub jumps to its end state. The page becomes an ordinary
 document that reads correctly top to bottom.
 
-### One canvas, DOM-synced
+### One WebGL canvas, DOM-synced
 
-There is exactly one `<canvas>` for the whole page: fixed, full-viewport,
+There is exactly one WebGL `<canvas>` for the whole page: fixed, full-viewport,
 `pointer-events-none`, behind the DOM. Scenes mount and unmount by scroll range.
 
 Sections never position 3D themselves. Each publishes a plain DOM rect — a
@@ -61,15 +63,23 @@ Sections never position 3D themselves. Each publishes a plain DOM rect — a
 (`components/scene/useDomSync.ts`). Layout stays a pure CSS problem, so the 3D
 lands correctly at every breakpoint for free, including on orientation change.
 
-Text is always real DOM. Only the food lives in WebGL.
+The sandwich itself is not WebGL at all. It draws on plain 2D canvases
+(`components/scene/SequenceCanvas.tsx`) — sixty-odd frames as GPU textures
+would be >100MB of VRAM for something a 2D context composites for free. The
+one-canvas rule is about WebGL contexts.
+
+Text is always real DOM. Only the combo box and the items packed into it live
+in WebGL.
 
 ### The two load-bearing files
 
 - **`lib/scroll-map.ts`** — every `start`, `end`, `scrub` and progress window in
   the app. When the pacing feels wrong you tune one file, not nine components.
-- **`lib/burger-layers.ts`** — the sandwich described once. Both the WebGL planes
-  and the SVG-style annotation callouts read the same `restY` / `explodeY`
-  numbers, so a callout can never drift away from the layer it points at.
+- **`lib/sequence.ts`** — the reference film as data. It is the one reader of
+  `public/sequence/manifest.json`, which the frame pipeline writes next to the
+  frames: frame count, aspect, and the callout coordinates read off the film's
+  own annotated ending. Re-run the pipeline and every consumer picks the change
+  up at once, so a callout can never drift away from the layer it points at.
 
 ### Why the food is not lit
 
@@ -89,9 +99,12 @@ in mutable refs, and only scene mount/unmount goes through React.
 ### Keeping three.js off the critical path
 
 three is ~1MB raw and nothing above the fold needs it — the hero is a static
-image. `components/scene/StageMount.tsx` mounts the canvas on the first scroll
-intent, or on the next idle callback, whichever comes first. Scene 01 does not
-begin until 100vh, so the chunk has a full viewport of scrolling to arrive.
+image, and since the rebuild scene 01 does not need it either.
+`components/scene/StageMount.tsx` mounts the canvas on the first scroll intent,
+or on the next idle period, whichever comes first — the same shared signal
+(`lib/scroll-intent.ts`) that starts the film's frames downloading, so neither
+heavy payload competes with the hero image. The box scenes sit ~450vh down the
+page, which is plenty of scroll for the chunk to arrive.
 
 ---
 
@@ -144,19 +157,25 @@ so the budget was met where it actually matters, on first load.
 
 ## Assets
 
-`scripts/build_assets.py` derives everything in `public/` from two inputs: one
-exploded-burger photograph and a handful of CC0 stock food shots.
+Two scripts derive everything in `public/`.
 
 ```bash
 python -m venv .venv && ./.venv/bin/pip install "rembg[cpu]" pillow numpy
-ASB_SCRATCH=/path/to/sources ./.venv/bin/python scripts/build_assets.py
+ASB_SEQ_SRC=/path/to/film/frames ./.venv/bin/python scripts/build_sequence.py
+ASB_SCRATCH=/path/to/sources     ./.venv/bin/python scripts/build_assets.py
 ```
 
-- The eight layer cutouts are extracted with `rembg` (`isnet-general-use`), then
-  de-fringed by **colour un-mixing** — recovering the true foreground colour from
-  partially transparent edge pixels instead of just eroding the matte. That is
-  what lets the same cutouts sit on both `--ink` and `--cream` with no halo.
-- Dark walnut, kraft board and parchment are generated procedurally from
+- `scripts/build_sequence.py` turns the client's reference film into
+  `public/sequence/`: 63 registered alpha cutouts, the exploded and assembled
+  stills, and a `manifest.json` carrying frame count, aspect and the callout
+  coordinates for The Stack. Each frame is cut with `rembg`
+  (`isnet-general-use`), then de-fringed by **colour un-mixing** — recovering
+  the true foreground colour from partially transparent edge pixels instead of
+  just eroding the matte. That is what lets the same cutouts sit on both
+  `--ink` and `--cream` with no halo. The frames ship as AVIF.
+- `scripts/build_assets.py` derives the rest — menu shots, props, textures —
+  from one exploded-burger photograph and a handful of CC0 stock food shots.
+  Dark walnut, kraft board and parchment are generated procedurally from
   anisotropic fBm noise, so the hero plate carries no licensing tail.
 - Every raster gets a matching `-blur.txt` base64 LQIP.
 
@@ -166,62 +185,84 @@ See [CREDITS.md](./CREDITS.md) for photo sources and licences.
 
 ## Two deliberate deviations from the brief
 
-1. **The combo box is geometry, not a 72-frame image sequence.** The brief calls
-   for a scrubbed AVIF sequence; producing one needs a render or a shoot that
-   wasn't available here. It is real 3D instead — which is safe precisely because
-   the box is rigid printed board, not food. Every face carries a baked tint
-   faking a key from the upper left, so it obeys the same "already lit" rule the
-   food does. The contents stay photographic: cutout planes that counter-rotate
-   to face the camera while sitting in the box's local space. Bonus: it scrubs
-   perfectly in both directions and costs no image payload.
+1. **The combo box is geometry, not footage.** The brief's §6.3 sequence
+   pattern now carries the sandwich, but the film does not cover the box, and
+   no second film was available. It is real 3D instead — which is safe
+   precisely because the box is rigid printed board, not food. Every face
+   carries a baked tint faking a key from the upper left, so it obeys the same
+   "already lit" rule the food does. The contents stay photographic: cutout
+   planes that counter-rotate to face the camera while sitting in the box's
+   local space. Bonus: it scrubs perfectly in both directions and costs no
+   image payload.
 
 2. **The Stack's leader lines are 1px DOM elements, not SVG strokes.** They draw
    the same way (`scaleX: 0 → 1` from the left, 120ms stagger), stay exactly 1px
    at every zoom and DPR, and need no `viewBox` maths to stay glued to a fluid
-   box. They still read their coordinates from `lib/burger-layers.ts`, which was
-   the actual requirement.
+   box. They still read their coordinates from one shared source —
+   `lib/sequence.ts`, off the film's manifest — which was the actual
+   requirement.
 
-Annotation labels describe the layers the photograph actually contains — bacon
-and flattop onions — rather than the brief's placeholder sauce and pickles.
+The Stack annotates the film's own exploded still, and the labels are the
+film's own printed ingredient list — brioche bun, spicy mayo, lettuce, pickles,
+American cheese, crispy chicken. Their positions are not guessed either: the
+pipeline reads them off the film's annotated ending, so The Stack points where
+the original designer pointed.
 
 ---
 
-## The separation, as measured
+## The separation: measured, then filmed
 
-Measured frame by frame off the client's reference film: as the layers part, the
-stack's on-screen **height** grows only ~1.28x while its **width** falls to
-~0.55x.
+The first build of scene 01 was WebGL — eight flat photo cutouts separating on
+scroll, tuned frame by frame against the client's reference film. The
+measurement work stands: as the layers part, the stack's on-screen **height**
+grows only ~1.28x while its **width** falls to ~0.55x. That is not a small
+separation. It is a large one — about **2.3x in local units** — seen through a
+camera that retreats as the layers open. That build reproduced the composition
+with a separation gain (`EXPLODE_GAIN`), a camera retreat (`EXPLODE_PULLBACK`),
+a smootherstep ease (`easeSeparate`) and a counter-translation that kept the
+turning column on its axis.
 
-That is not a small separation. It is a large one — about **2.3x in local
-units** — seen through a camera that retreats as the layers open. The two
-motions compose to the filmed result.
+It was also the wrong implementation, and the film itself said so: the film
+shows a **true turntable spin**, and eight flat cutouts can never show one — a
+photographed layer has no other side.
 
-- **Separation.** `EXPLODE_GAIN = 1.8` in `lib/scroll-map.ts` scales the brief's
-  per-layer offsets; their relative spacing is kept exactly. The exploded stack
-  measures **2.33** against the film's 2.31.
-- **Retreat.** `EXPLODE_PULLBACK` runs 1 → 0.57 across the explode beat, on top
-  of whatever the dolly left behind.
-- **Easing.** `easeSeparate` in `lib/gsap.ts` is smootherstep — zero velocity
-  *and* zero acceleration at both ends. The reference layers ease out of rest,
-  travel evenly, and settle without overshoot.
-- **No rotateZ.** The per-layer z-rotation the brief specified was removed: the
-  reference holds strict vertical alignment, and the client asked for alignment
-  and scale to be maintained. The idle breathing loop went with it — no extra
-  effects.
-- **The turn.** The stack turns slowly through the separation (`SPIN`, 0.34 rad).
-  Each layer is counter-translated along x by `-z * sin(spin)`, so its z offset —
-  which exists for render order and dolly parallax — cannot shear the column off
-  its axis.
+So the shipped scene is the brief's §6.3 image-sequence pattern, fed by the
+client's own footage:
 
-Eight flat photo cutouts cannot show a true turntable spin: a photographed layer
-has no other side. What is implemented is a real perspective turn. A full spin
-needs a turntable render per layer, or an image sequence.
+- **63 registered alpha cutouts.** Every frame is cropped to one union bbox
+  computed across the whole selection — per-frame cropping would re-centre each
+  frame on its own content, and the scrub would jitter.
+- **AVIF at 2.08MB total**, against the brief's 2.4MB budget.
+- **Scrubbed on a 2D canvas** (`components/scene/SequenceCanvas.tsx`). A scrub
+  lands between frames, so the draw paints `floor(f)` at full alpha and
+  `ceil(f)` at the fractional alpha on top — two `drawImage` calls erase the
+  stepping between adjacent rotated frames on a slow scroll.
+- **Loaded once, shared.** Scenes 01 and 03 scrub the same film, so the frames
+  live in one store (`components/scene/sequence-store.ts`) that keeps
+  `HTMLImageElement`s rather than decoded bitmaps — the browser owns the
+  decoded cache and can evict under memory pressure. Both ends load first, so
+  either scrub direction has an image immediately.
+- **Gated on scroll intent.** No frame is fetched before the shared signal that
+  also mounts the WebGL stage — the hero image owns first-load bandwidth.
+- **Reduced motion fetches none of it** — only the exploded still: scene 01
+  renders that single image in place of the sequence, and scene 03's DOM trio
+  never mounts at all.
+
+The honest trade: the film shows a real spin that flat cutouts never could, and
+the food on screen is exactly what the client filmed. The cost is that the
+sequence is footage — layer geometry is no longer parameterised, so changing
+the separation now means re-running the pipeline on new frames, not turning a
+constant in `lib/scroll-map.ts`.
 
 ## Packing the box
 
-Scene 03 opens the lid on an empty tray and drops in the burger, the fries, the
-cold coffee and two sauce cups on a stagger — the order a pass actually builds a
-box in. Scene 04 brings the lid down and turns the box square to camera.
+Scene 03 opens the lid on an empty tray while the film plays backwards
+centre-stage — the exploded sandwich re-stacking itself. The fries slide in
+from the left and the cold coffee from the right, the assembled trio shrinks
+toward the tray mouth and hands off, and the WebGL burger, fries, coffee and
+two sauce cups drop into the tray on a stagger — the order a pass actually
+builds a box in. Scene 04 seals it: the lid comes down and the box turns
+square to camera so the printed lid lands as a hero shot.
 Packaging art is generated by `scripts/gen_box_lid.py` and
 `scripts/gen_carton.py`: flat printed panels, no perspective and no baked
 shadows, so they map straight onto the geometry.
@@ -233,7 +274,7 @@ shadows, so they map straight onto the geometry.
 ```
 NAV — fixed, cream, always visible                        72 → 60px
 00  HERO      BUILT LIKE AN ALL-STAR.                        100vh   black
-01  SCENE     SMASHED TO ORDER          [pin 200vh / 130]    200vh   black
+01  SCENE     BUILT IN MID-AIR          [pin 200vh / 130]    200vh   black
 02  STACK     THE STACK                 [pin 150vh / 110]    150vh   cream
 03  SCENE     GAME DAY COMBO            [pin 180vh / 120]    180vh   black
 04  SCENE     OVERTIME SHAKES           [pin 160vh / 110]    160vh   black

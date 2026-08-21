@@ -2,6 +2,14 @@
 
 ## Photography
 
+The scrub sequence in `public/sequence/` — 63 registered alpha frames plus the
+exploded and assembled stills — is cut from the reference film supplied by the
+project owner: AI-generated turntable footage of the chicken sandwich slowly
+rotating while its ingredients separate. Alpha was extracted per frame with
+[rembg](https://github.com/danielgatis/rembg) (`isnet-general-use`), de-fringed
+by colour un-mixing, and the frames are AVIF-encoded — see
+`scripts/build_sequence.py`.
+
 The eight burger layer cutouts in `public/burger/` are cut from a single
 AI-generated exploded-burger still supplied by the project owner. Alpha was
 extracted with [rembg](https://github.com/danielgatis/rembg) (`isnet-general-use`)
@@ -33,5 +41,5 @@ Both are self-hosted at build time by `next/font/google`.
 
 ## Note on the brand
 
-"All Star Burgers" is a fictional brand built for this demo. The wordmark,
+"Chaisto" is a fictional cafe brand built for this demo. The wordmark,
 badge and packaging art are original vector work in `components/brand`.
