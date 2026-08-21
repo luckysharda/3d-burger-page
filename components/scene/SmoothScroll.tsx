@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { gsap, ScrollTrigger } from '@/lib/gsap'
 import { LENIS } from '@/lib/scroll-map'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
-import { invalidateStage } from './Stage'
+import { invalidateStage } from './frame'
 
 /**
  * One scroll owner.

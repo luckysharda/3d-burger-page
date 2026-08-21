@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from 'next'
 import { Anton, Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import SmoothScroll from '@/components/scene/SmoothScroll'
-import Stage from '@/components/scene/Stage'
 import Nav from '@/components/nav/Nav'
+import StageMount from '@/components/scene/StageMount'
+
 
 const display = Anton({
   weight: '400',
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <Stage />
+        <StageMount />
         <Nav />
         <SmoothScroll>
           <main id="main">{children}</main>

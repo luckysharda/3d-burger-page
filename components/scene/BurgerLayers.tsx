@@ -1,6 +1,5 @@
 'use client'
 
-import { useTexture } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -22,6 +21,7 @@ import {
 } from '@/lib/scroll-map'
 import { beat, clamp01, damp, easeHeavy, easeOut, lerp } from '@/lib/gsap'
 import { markBusy, sceneProgress, sceneSlot } from './useSceneStore'
+import { preloadTextures, useTextures } from './useTextures'
 import { useViewportUnits } from './useDomSync'
 
 const SPAN = 1 - (LAYERS.length - 1) * LAYER_STAGGER
@@ -49,7 +49,7 @@ type Props = { scene: Extract<SceneId, 'smash' | 'stack'> }
 
 export default function BurgerLayers({ scene }: Props) {
   const urls = useMemo(() => LAYERS.map((l) => LAYER_SRC(l)), [])
-  const textures = useTexture(urls) as THREE.Texture[]
+  const textures = useTextures(urls)
   const shadowTex = useShadowTexture()
   const units = useViewportUnits()
   const invalidate = useThree((st) => st.invalidate)
@@ -60,16 +60,6 @@ export default function BurgerLayers({ scene }: Props) {
   /** eased state we damp towards the scroll target, so a stopped scrub still lands */
   const eased = useRef({ y: LAYERS.map((l) => l.restY), rot: LAYERS.map(() => 0), dolly: 1 })
   const clock = useRef(0)
-
-  useMemo(() => {
-    textures.forEach((t) => {
-      t.colorSpace = THREE.SRGBColorSpace
-      t.anisotropy = 8
-      t.generateMipmaps = true
-      t.minFilter = THREE.LinearMipmapLinearFilter
-      t.needsUpdate = true
-    })
-  }, [textures])
 
   // demand frameloop: textures resolving is not a scroll event, so ask for one frame
   useEffect(() => {
@@ -206,4 +196,4 @@ export default function BurgerLayers({ scene }: Props) {
   )
 }
 
-useTexture.preload(LAYERS.map((l) => LAYER_SRC(l)))
+preloadTextures(LAYERS.map((l) => LAYER_SRC(l)))

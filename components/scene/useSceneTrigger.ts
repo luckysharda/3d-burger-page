@@ -5,7 +5,7 @@ import { ScrollTrigger, useGSAP } from '@/lib/gsap'
 import { MOBILE_QUERY, SCRUB, pinHeight, type SceneId } from '@/lib/scroll-map'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { sceneProgress, sceneSlot, setSceneActive } from './useSceneStore'
-import { invalidateStage } from './Stage'
+import { invalidateStage } from './frame'
 
 /**
  * Wires one pinned section to its WebGL scene.
@@ -42,10 +42,13 @@ export function useSceneTrigger(opts: {
 
       if (prefersReducedMotion()) {
         sceneProgress(id).current = 1
+        // Only one scene may own the canvas at a time. `top bottom`/`bottom top`
+        // spans two viewports, so adjacent sections co-activate and the shared
+        // canvas picks the wrong one — the box scene would go missing entirely.
         const st = ScrollTrigger.create({
           trigger: el,
-          start: 'top bottom',
-          end: 'bottom top',
+          start: 'top center',
+          end: 'bottom center',
           onToggle: (self) => {
             setSceneActive(id, self.isActive)
             publishSlot()

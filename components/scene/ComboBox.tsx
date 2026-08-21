@@ -1,12 +1,12 @@
 'use client'
 
-import { useTexture } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { BEATS, COMBO_PUSH, MOBILE_QUERY, type SceneId } from '@/lib/scroll-map'
 import { beat, clamp01, damp, easeOut, lerp } from '@/lib/gsap'
 import { markBusy, sceneProgress, sceneSlot } from './useSceneStore'
+import { preloadTextures, useTexture, useTextures } from './useTextures'
 import { useViewportUnits } from './useDomSync'
 
 /**
@@ -170,12 +170,12 @@ function Face({
 type Props = { scene: Extract<SceneId, 'combo' | 'shakes'> }
 
 export default function ComboBox({ scene }: Props) {
-  const kraft = useTexture('/textures/kraft.jpg') as THREE.Texture
-  const food = useTexture([
+  const kraft = useTexture('/textures/kraft.jpg')
+  const food = useTextures([
     '/hero/burger-stack.webp',
     '/box/prop-fries.png',
     '/box/prop-shake.png',
-  ]) as THREE.Texture[]
+  ])
   const lidPrint = usePrint('lid')
   const frontPrint = usePrint('front')
   const ground = useGroundTexture()
@@ -190,16 +190,10 @@ export default function ComboBox({ scene }: Props) {
   const billboardQ = useRef(new THREE.Quaternion())
 
   useMemo(() => {
-    ;[kraft, ...food].forEach((t) => {
-      if (!t) return
-      t.colorSpace = THREE.SRGBColorSpace
-      t.anisotropy = 8
-    })
-    if (kraft) {
-      kraft.wrapS = kraft.wrapT = THREE.RepeatWrapping
-      kraft.repeat.set(1.6, 1.6)
-    }
-  }, [kraft, food])
+    if (!kraft) return
+    kraft.wrapS = kraft.wrapT = THREE.RepeatWrapping
+    kraft.repeat.set(1.6, 1.6)
+  }, [kraft])
 
   useEffect(() => {
     invalidate()
@@ -394,7 +388,7 @@ export default function ComboBox({ scene }: Props) {
   )
 }
 
-useTexture.preload([
+preloadTextures([
   '/textures/kraft.jpg',
   '/hero/burger-stack.webp',
   '/box/prop-fries.png',

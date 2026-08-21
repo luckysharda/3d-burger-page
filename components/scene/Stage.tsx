@@ -3,14 +3,9 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect } from 'react'
 import { isBusy, useActiveScenes } from './useSceneStore'
+import { setFrameRequester } from './frame'
 import BurgerLayers from './BurgerLayers'
 import ComboBox from './ComboBox'
-
-/** Set by the canvas so the scroll rig can ask for a frame without importing R3F. */
-let requestFrame: (() => void) | null = null
-export function invalidateStage() {
-  requestFrame?.()
-}
 
 /**
  * frameloop="demand" means nothing renders unless something asks. Scroll asks
@@ -20,11 +15,9 @@ export function invalidateStage() {
 function RenderPump() {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
-    requestFrame = invalidate
+    setFrameRequester(invalidate)
     invalidate()
-    return () => {
-      requestFrame = null
-    }
+    return () => setFrameRequester(null)
   }, [invalidate])
   useFrame(() => {
     if (isBusy()) invalidate()

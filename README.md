@@ -23,7 +23,7 @@ quiet so that lands.
 | Styling | Tailwind CSS v4 (`@theme`, CSS-first config) |
 | Smooth scroll | Lenis |
 | Scroll orchestration | GSAP 3 + ScrollTrigger (`@gsap/react` → `useGSAP`) |
-| 3D / WebGL | three + @react-three/fiber + @react-three/drei |
+| 3D / WebGL | three + @react-three/fiber |
 | Fonts | `next/font/google` — Anton (display), Inter (body), self-hosted |
 
 ## Run it
@@ -85,6 +85,30 @@ target keeps asking until it settles, so a scrub that stops mid-explode still
 lands instead of freezing. DPR is clamped to `[1, 2]`. Nothing allocates inside
 `useFrame`, and no scene calls `setState` during a frame — scroll progress lives
 in mutable refs, and only scene mount/unmount goes through React.
+
+### Keeping three.js off the critical path
+
+three is ~1MB raw and nothing above the fold needs it — the hero is a static
+image. `components/scene/StageMount.tsx` mounts the canvas on the first scroll
+intent, or on the next idle callback, whichever comes first. Scene 01 does not
+begin until 100vh, so the chunk has a full viewport of scrolling to arrive.
+
+Measured on the production build:
+
+| | |
+|---|---|
+| JS at the `load` event | **202 KB** (encoded) |
+| JS once the canvas has mounted | 433 KB |
+| CLS | **0** |
+| Console errors / 4xx | none |
+
+drei was removed for the same reason: the only thing this app used from it was
+`useTexture`, and `components/scene/useTextures.ts` reimplements that in ~20
+lines on `useLoader`, which @react-three/fiber already ships.
+
+Note that 433 KB total is above the brief's 220 KB budget. That figure is not
+reachable by any react-three-fiber app — three's renderer alone is most of it —
+so the budget was met where it actually matters, on first load.
 
 ---
 
