@@ -5,8 +5,8 @@ import Eyebrow from '@/components/ui/Eyebrow'
 import DisplayHeading from '@/components/ui/DisplayHeading'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
 import { gsap, useGSAP, beat } from '@/lib/gsap'
-import { BEATS, MOBILE_QUERY, SECTION_ID, pinHeight } from '@/lib/scroll-map'
-import { prefersReducedMotion, useMediaQuery } from '@/lib/reduced-motion'
+import { BEATS, SECTION_ID } from '@/lib/scroll-map'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 /**
  * 01 — SMASHED TO ORDER. The signature.
@@ -25,7 +25,6 @@ export default function SceneSmash() {
   const copy = useRef<HTMLDivElement>(null)
   const glow = useRef<HTMLDivElement>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
-  const isMobile = useMediaQuery(MOBILE_QUERY)
 
   useGSAP(
     () => {
@@ -71,7 +70,6 @@ export default function SceneSmash() {
     id: 'smash',
     section,
     slot,
-    vh: pinHeight('smash', isMobile),
     onUpdate: (p) => {
       tl.current?.progress(beat(p, BEATS.smash.copy))
       if (glow.current) {
@@ -105,10 +103,10 @@ export default function SceneSmash() {
       <div
         ref={slot}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[6vw] top-1/2 h-[30svh] w-[46vw] -translate-y-1/2 max-lg:left-[10vw] max-lg:top-[38%] max-lg:h-[22svh] max-lg:w-[80vw]"
+        className="pointer-events-none absolute left-[6vw] top-1/2 h-[25svh] w-[46vw] -translate-y-1/2 max-lg:left-[10vw] max-lg:top-[38%] max-lg:h-[17svh] max-lg:w-[86vw]"
       />
 
-      <div className="shell pointer-events-none relative flex h-full items-center">
+      <div className="shell pointer-events-none relative z-10 flex h-full items-center">
         <div
           ref={copy}
           className="pointer-events-auto ml-auto w-full max-w-[26rem] opacity-0 lg:w-[36%] lg:max-w-[30rem] max-lg:absolute max-lg:bottom-[8svh] max-lg:left-0 max-lg:right-0 max-lg:mx-auto max-lg:max-w-none max-lg:px-[var(--gutter)]"

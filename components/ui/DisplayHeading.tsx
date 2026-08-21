@@ -1,4 +1,4 @@
-import type { ElementType } from 'react'
+import type { ElementType, FunctionComponent, HTMLAttributes } from 'react'
 
 type Props = {
   as?: ElementType
@@ -15,12 +15,14 @@ type Props = {
  * Without JS the lines are simply visible — the markup is the fallback.
  */
 export default function DisplayHeading({
-  as: Tag = 'h2',
+  as = 'h2',
   lines,
   size = 'display',
   className = '',
   lineClassName = '',
 }: Props) {
+  // `as` is always an intrinsic tag; this cast lets TS check the props we pass.
+  const Tag = as as unknown as FunctionComponent<HTMLAttributes<HTMLElement>>
   const fs = size === 'mega' ? 'var(--t-mega)' : size === 'section' ? 'var(--t-section)' : 'var(--t-display)'
   const lh = size === 'mega' ? 0.86 : size === 'section' ? 0.92 : 0.88
   return (

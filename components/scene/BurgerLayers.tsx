@@ -1,8 +1,8 @@
 'use client'
 
 import { useTexture } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import {
   BURGER,
@@ -52,6 +52,7 @@ export default function BurgerLayers({ scene }: Props) {
   const textures = useTexture(urls) as THREE.Texture[]
   const shadowTex = useShadowTexture()
   const units = useViewportUnits()
+  const invalidate = useThree((st) => st.invalidate)
 
   const group = useRef<THREE.Group>(null)
   const meshes = useRef<THREE.Mesh[]>([])
@@ -69,6 +70,11 @@ export default function BurgerLayers({ scene }: Props) {
       t.needsUpdate = true
     })
   }, [textures])
+
+  // demand frameloop: textures resolving is not a scroll event, so ask for one frame
+  useEffect(() => {
+    invalidate()
+  }, [invalidate, textures])
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 30)
@@ -92,6 +98,7 @@ export default function BurgerLayers({ scene }: Props) {
     let explodeT = 1
     let rotAmount = 1
     let breathe = 0
+    let dollyDrift = 0
 
     if (scene === 'smash') {
       const d = easeOut(beat(p, BEATS.smash.dolly))
@@ -100,8 +107,11 @@ export default function BurgerLayers({ scene }: Props) {
       // once the copy lands the layers only breathe — one thing moves per beat
       const landed = beat(p, BEATS.smash.copy)
       breathe = landed * BREATH.amplitude
-      group.current.position.y = world.y + fit * DOLLY.driftY * d
       group.current.position.x = world.x
+      // The stack grows asymmetrically as it opens — the top bun travels +46%
+      // while the heel only travels -28% — so the exploded box's centre drifts
+      // upward. Compensate, or the crown clips off the top of the frame.
+      dollyDrift = fit * DOLLY.driftY * d
     } else {
       // The Stack: a technical drawing. Already exploded, no rotation, no dolly.
       dollyTarget = 1
@@ -115,7 +125,10 @@ export default function BurgerLayers({ scene }: Props) {
     const base = scene === 'stack' ? fit / EXPLODED_HEIGHT : fit * eased.current.dolly
     group.current.scale.setScalar(base)
     // the exploded box is not centred on y = 0, so re-centre it inside the slot
-    if (scene === 'stack') group.current.position.y = world.y - EXPLODED_CENTER * base
+    group.current.position.y =
+      scene === 'stack'
+        ? world.y - EXPLODED_CENTER * base
+        : world.y + dollyDrift - clamp01(explodeT) * EXPLODED_CENTER * base
 
     let settled = true
 

@@ -48,10 +48,13 @@ function Scenes() {
 
 export default function Stage() {
   return (
+    /* z-[1] is load-bearing: section backgrounds paint below it, section copy
+       above it (z-10). A negative z-index would put the canvas under the opaque
+       section backgrounds and nothing would ever be visible. */
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10"
-      style={{ contain: 'strict' }}
+      className="pointer-events-none fixed inset-0 z-[1]"
+      style={{ contain: 'layout paint style' }}
     >
       <Canvas
         dpr={[1, 2]}

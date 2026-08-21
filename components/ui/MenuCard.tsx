@@ -69,7 +69,7 @@ export default function MenuCard({ item, orderHref = '#footer', className = '' }
       </dl>
 
       <div className="mt-auto pt-[clamp(20px,2.4vw,32px)]">
-        <GhostButton href={orderHref} className="w-full sm:w-auto">
+        <GhostButton href={orderHref} className="min-h-[44px] w-full sm:w-auto">
           ORDER NOW
         </GhostButton>
       </div>

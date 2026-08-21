@@ -30,6 +30,10 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       autoRaf: false,
     })
 
+    if (process.env.NODE_ENV !== 'production') {
+      ;(window as unknown as Record<string, unknown>).__lenis = lenis
+    }
+
     const onScroll = () => {
       ScrollTrigger.update()
       invalidateStage()
@@ -39,13 +43,6 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     const raf = (time: number) => lenis.raf(time * 1000)
     gsap.ticker.add(raf)
     gsap.ticker.lagSmoothing(0)
-
-    ScrollTrigger.scrollerProxy(document.body, {
-      scrollTop(value) {
-        if (value !== undefined) lenis.scrollTo(value, { immediate: true })
-        return lenis.scroll
-      },
-    })
 
     // anchor links should route through Lenis, not the browser
     const onClick = (e: MouseEvent) => {
@@ -61,7 +58,17 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
     ScrollTrigger.refresh()
 
+    // Anton arrives after first paint and changes every headline's height, which
+    // moves each pin's start. Without this the scenes drift out of their sections.
+    let alive = true
+    if ('fonts' in document) {
+      document.fonts.ready.then(() => {
+        if (alive) ScrollTrigger.refresh()
+      })
+    }
+
     return () => {
+      alive = false
       document.removeEventListener('click', onClick)
       gsap.ticker.remove(raf)
       lenis.off('scroll', onScroll)

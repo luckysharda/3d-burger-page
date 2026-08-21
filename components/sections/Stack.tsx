@@ -8,8 +8,8 @@ import Eyebrow from '@/components/ui/Eyebrow'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
 import { CALLOUTS, EXPLODED_ASPECT } from '@/lib/burger-layers'
 import { beat, gsap, useGSAP } from '@/lib/gsap'
-import { BEATS, MOBILE_QUERY, REVEAL, SECTION_ID, pinHeight } from '@/lib/scroll-map'
-import { prefersReducedMotion, useMediaQuery } from '@/lib/reduced-motion'
+import { BEATS, REVEAL, SECTION_ID } from '@/lib/scroll-map'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 const LEADER_REACH = 56
 
@@ -25,7 +25,6 @@ export default function Stack() {
   const section = useRef<HTMLElement>(null)
   const slot = useRef<HTMLDivElement>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
-  const isMobile = useMediaQuery(MOBILE_QUERY)
 
   useGSAP(
     () => {
@@ -70,7 +69,6 @@ export default function Stack() {
     id: 'stack',
     section,
     slot,
-    vh: pinHeight('stack', isMobile),
     onUpdate: (p) => tl.current?.progress(beat(p, BEATS.stack.annotate)),
   })
 
@@ -92,31 +90,31 @@ export default function Stack() {
       />
 
       {/* props: fries and a shake bleeding in at the bottom edges, cropped */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[26svh]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[26svh] max-lg:hidden">
         <Image
-          src="/menu/timeout-fries.jpg"
+          src="/box/prop-fries.png"
           alt=""
-          width={520}
-          height={293}
-          className="absolute -bottom-8 -left-16 w-[34vw] max-w-[420px] opacity-30 mix-blend-multiply max-md:w-[52vw]"
-          sizes="34vw"
+          width={861}
+          height={627}
+          className="absolute -bottom-14 -left-10 w-[22vw] max-w-[280px] opacity-30 max-md:w-[38vw]"
+          sizes="22vw"
         />
         <Image
-          src="/menu/shakes.jpg"
+          src="/box/prop-shake.png"
           alt=""
-          width={520}
-          height={293}
-          className="absolute -bottom-10 -right-20 w-[32vw] max-w-[400px] opacity-30 mix-blend-multiply max-md:w-[48vw]"
-          sizes="32vw"
+          width={525}
+          height={959}
+          className="absolute -bottom-16 -right-6 w-[13vw] max-w-[170px] opacity-30 max-md:w-[24vw]"
+          sizes="13vw"
         />
       </div>
 
-      <div className="shell relative flex h-full flex-col justify-center pt-[var(--nav-h)]">
-        <div className="grid h-full grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <div className="shell relative z-10 flex h-full flex-col justify-center gap-2 pt-[var(--nav-h)] lg:gap-0">
+        <div className="grid grid-cols-1 items-center gap-4 lg:h-full lg:gap-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           {/* left: hairline, eyebrow, headline, hairline */}
-          <header className="max-lg:pt-[8svh]">
-            <span data-stack-rule className="mb-6 block h-px w-full origin-left bg-[var(--rule)]" />
-            <Eyebrow dash tone="dark" className="mb-5">
+          <header className="max-lg:pt-2">
+            <span data-stack-rule className="mb-4 block h-px w-full origin-left bg-[var(--rule)] lg:mb-6" />
+            <Eyebrow dash tone="dark" className="mb-3 lg:mb-5">
               THE ANATOMY
             </Eyebrow>
             <DisplayHeading
@@ -128,7 +126,7 @@ export default function Stack() {
             <span id="stack-heading" className="sr-only">
               The Stack
             </span>
-            <span data-stack-rule className="mt-6 block h-px w-full origin-left bg-[var(--rule)]" />
+            <span data-stack-rule className="mt-4 block h-px w-full origin-left bg-[var(--rule)] lg:mt-6" />
             <p className="body-copy mt-6 max-w-[36ch] text-[var(--ink-60)] max-lg:hidden">
               Eight parts, in the order they hit the flattop. Nothing here that
               doesn&apos;t earn its place.
@@ -136,8 +134,8 @@ export default function Stack() {
           </header>
 
           {/* centre: the exploded stack + its leader lines */}
-          <div className="relative mx-auto h-[54svh] lg:h-[66svh]" style={{ aspectRatio: EXPLODED_ASPECT }}>
-            <div ref={slot} aria-hidden="true" className="absolute inset-0" />
+          <div className="relative mx-auto h-[34svh] sm:h-[40svh] lg:h-[66svh]" style={{ aspectRatio: EXPLODED_ASPECT }}>
+            <div ref={slot} aria-hidden="true" className="absolute inset-0 -z-10" />
             <ul className="absolute inset-0 max-lg:hidden">
               {CALLOUTS.map((c) => (
                 <Callout
@@ -157,11 +155,13 @@ export default function Stack() {
         </div>
 
         {/* mobile: callouts become a plain two-column list under the image */}
-        <ul className="grid grid-cols-2 gap-x-5 gap-y-4 pb-[6svh] lg:hidden">
+        <ul className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-2.5 pb-4 lg:hidden">
           {CALLOUTS.map((c) => (
-            <li key={c.id} className="border-t border-[var(--rule)] pt-2">
-              <span className="label block text-[var(--ink-60)]">{c.label}</span>
-              <span className="micro mt-1 block text-[var(--ink-40)]">{c.sub}</span>
+            <li key={c.id} className="border-t border-[var(--rule)] pt-1.5">
+              <span className="label block text-[10px] leading-tight text-[var(--ink-60)]">
+                {c.label}
+              </span>
+              <span className="micro mt-0.5 block leading-tight text-[var(--ink-40)]">{c.sub}</span>
             </li>
           ))}
         </ul>

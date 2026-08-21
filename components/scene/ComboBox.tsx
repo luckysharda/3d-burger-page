@@ -1,7 +1,7 @@
 'use client'
 
 import { useTexture } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { BEATS, COMBO_PUSH, MOBILE_QUERY, type SceneId } from '@/lib/scroll-map'
@@ -10,79 +10,86 @@ import { markBusy, sceneProgress, sceneSlot } from './useSceneStore'
 import { useViewportUnits } from './useDomSync'
 
 /**
- * The All Star combo box.
+ * The All Star combo box — a printed clamshell tray with a hinged lid.
  *
  * The brief calls for a 72-frame image sequence here. With no way to shoot or
- * render one, this is real geometry instead — which is safe precisely because
- * the box is rigid printed board, not food. Nothing here is lit: every face
- * carries a baked tint that fakes a key from the upper left, matching the
- * "already lit photography" rule the food layers follow.
+ * render one, this is real geometry instead — safe precisely because the box is
+ * rigid printed board, not food. Nothing is lit: every face carries a baked tint
+ * faking a key from the upper left, the same "already lit" rule the food follows.
  *
- * Contents stay photographic — they are cutout planes that counter-rotate to
- * face the camera while sitting in the box's local space.
+ * The contents stay photographic. They sit in the tray's local space, so the
+ * box's own walls occlude them correctly, but they counter-rotate to face the
+ * camera and rise clear of the rim as the lid swings back.
  */
 
-const W = 1.55
-const D = 1.05
-const H = 0.62
-const LID_OPEN = -2.02
+const W = 1.72 // across
+const D = 1.16 // front to back
+const H = 0.46 // wall height — a burger clamshell is shallow
+const LID_OPEN = -2.16
+const HINGE_Z = -D / 2
 
-/** baked face tints — key from upper-left, deep falloff */
+/** baked face tints — hard key from the upper left, deep falloff */
 const TINT = {
-  lidTop: 1.0,
-  lidUnder: 0.46,
-  front: 0.74,
-  back: 0.44,
-  left: 0.88,
-  right: 0.54,
-  floor: 0.5,
-  inner: 0.58,
+  lidUnder: 0.5,
+  front: 0.78,
+  back: 0.4,
+  left: 0.92,
+  right: 0.52,
+  floor: 0.44,
+  rim: 0.98,
 } as const
 
 const grey = (v: number) => new THREE.Color(v, v, v)
 
-function usePrintTexture() {
+/** Printed board: kraft ground plus the red brand lockup, on a canvas texture. */
+function usePrint(kind: 'lid' | 'front') {
   const tex = useRef<THREE.CanvasTexture | null>(null)
+
   const canvas = useMemo(() => {
     if (typeof document === 'undefined') return null
     const c = document.createElement('canvas')
     c.width = 1024
-    c.height = 700
+    c.height = kind === 'lid' ? 700 : 200
     return c
-  }, [])
+  }, [kind])
 
   const draw = useMemo(
     () => () => {
       if (!canvas) return
-      const ctx = canvas.getContext('2d')!
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
       const { width: w, height: h } = canvas
-      ctx.fillStyle = '#cfa877'
+      ctx.fillStyle = '#cda476'
       ctx.fillRect(0, 0, w, h)
-      // board fibre
-      for (let i = 0; i < 5200; i++) {
-        ctx.fillStyle = `rgba(${Math.random() > 0.5 ? 255 : 90},${Math.random() > 0.5 ? 235 : 80},${180},0.045)`
-        ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 1)
+      for (let i = 0; i < 4000; i++) {
+        ctx.fillStyle = i % 2 ? 'rgba(255,240,210,0.05)' : 'rgba(70,45,25,0.05)'
+        ctx.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 7, 1)
       }
+      const face = 'Anton, Impact, Haettenschweiler, sans-serif'
       ctx.textAlign = 'center'
       ctx.fillStyle = '#D91F2C'
-      const face = 'var(--font-display), Anton, Impact, sans-serif'
-      ctx.font = `128px ${face}`
-      ctx.fillText('ALL ★ STAR', w / 2, h * 0.34)
-      ctx.font = `128px ${face}`
-      ctx.fillText('BURGERS', w / 2, h * 0.53)
-      ctx.strokeStyle = 'rgba(217,31,44,0.55)'
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      ctx.moveTo(w * 0.24, h * 0.63)
-      ctx.lineTo(w * 0.76, h * 0.63)
-      ctx.stroke()
-      ctx.fillStyle = 'rgba(60,32,18,0.78)'
-      ctx.font = `34px Inter, system-ui, sans-serif`
-      ctx.letterSpacing = '10px'
-      ctx.fillText('MADE FRESH. MADE BOLD.', w / 2, h * 0.75)
+
+      if (kind === 'lid') {
+        ctx.font = `112px ${face}`
+        ctx.fillText('ALL ★ STAR', w / 2, h * 0.33)
+        ctx.fillText('BURGERS', w / 2, h * 0.54)
+        ctx.strokeStyle = 'rgba(217,31,44,0.5)'
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.moveTo(w * 0.26, h * 0.66)
+        ctx.lineTo(w * 0.74, h * 0.66)
+        ctx.stroke()
+        ctx.fillStyle = 'rgba(58,30,16,0.8)'
+        ctx.font = '36px Inter, system-ui, sans-serif'
+        ctx.letterSpacing = '12px'
+        ctx.fillText('MADE FRESH. MADE BOLD.', w / 2, h * 0.79)
+      } else {
+        ctx.font = `104px ${face}`
+        ctx.fillText('ALL ★ STAR · BURGERS', w / 2, h * 0.7)
+      }
       if (tex.current) tex.current.needsUpdate = true
     },
-    [canvas],
+    [canvas, kind],
   )
 
   const texture = useMemo(() => {
@@ -96,9 +103,9 @@ function usePrintTexture() {
   }, [canvas, draw])
 
   useEffect(() => {
-    // Anton arrives after first paint — redraw once it's ready so the print is sharp
     if (typeof document === 'undefined' || !('fonts' in document)) return
     let alive = true
+    // Anton lands after first paint — redraw so the print is not the fallback face
     document.fonts.ready.then(() => {
       if (alive) draw()
     })
@@ -108,6 +115,27 @@ function usePrintTexture() {
   }, [draw])
 
   return texture
+}
+
+/** Soft elliptical falloff so the box sits on the counter instead of floating. */
+function useGroundTexture() {
+  return useMemo(() => {
+    if (typeof document === 'undefined') return null
+    const s = 256
+    const c = document.createElement('canvas')
+    c.width = c.height = s
+    const ctx = c.getContext('2d')
+    if (!ctx) return null
+    const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2)
+    g.addColorStop(0, 'rgba(0,0,0,0.8)')
+    g.addColorStop(0.5, 'rgba(0,0,0,0.3)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, s, s)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [])
 }
 
 function Face({
@@ -121,16 +149,17 @@ function Face({
   size: [number, number]
   position: [number, number, number]
   rotation?: [number, number, number]
-  map: THREE.Texture
+  map?: THREE.Texture | null
   tint: number
   order?: number
 }) {
+  const color = useMemo(() => grey(tint), [tint])
   return (
     <mesh position={position} rotation={rotation} renderOrder={order}>
       <planeGeometry args={size} />
       <meshBasicMaterial
-        map={map}
-        color={grey(tint)}
+        map={map ?? null}
+        color={color}
         toneMapped={false}
         side={THREE.DoubleSide}
       />
@@ -142,30 +171,39 @@ type Props = { scene: Extract<SceneId, 'combo' | 'shakes'> }
 
 export default function ComboBox({ scene }: Props) {
   const kraft = useTexture('/textures/kraft.jpg') as THREE.Texture
-  const props = useTexture([
+  const food = useTexture([
     '/hero/burger-stack.webp',
     '/box/prop-fries.png',
     '/box/prop-shake.png',
   ]) as THREE.Texture[]
-  const print = usePrintTexture()
+  const lidPrint = usePrint('lid')
+  const frontPrint = usePrint('front')
+  const ground = useGroundTexture()
   const units = useViewportUnits()
+  const invalidate = useThree((st) => st.invalidate)
 
   const group = useRef<THREE.Group>(null)
   const lid = useRef<THREE.Group>(null)
   const contents = useRef<THREE.Group>(null)
-  const eased = useRef({ open: 0, yaw: 0, pitch: 0, push: 1 })
+  const shadow = useRef<THREE.Mesh>(null)
+  const eased = useRef({ open: 0, yaw: -0.34, pitch: 0.46, push: 1 })
+  const billboardQ = useRef(new THREE.Quaternion())
 
   useMemo(() => {
-    ;[kraft, ...props].forEach((t) => {
+    ;[kraft, ...food].forEach((t) => {
       if (!t) return
       t.colorSpace = THREE.SRGBColorSpace
       t.anisotropy = 8
     })
     if (kraft) {
       kraft.wrapS = kraft.wrapT = THREE.RepeatWrapping
-      kraft.repeat.set(1.4, 1.4)
+      kraft.repeat.set(1.6, 1.6)
     }
-  }, [kraft, props])
+  }, [kraft, food])
+
+  useEffect(() => {
+    invalidate()
+  }, [invalidate, food, lidPrint])
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 30)
@@ -183,17 +221,17 @@ export default function ComboBox({ scene }: Props) {
 
     if (scene === 'combo') {
       openT = easeOut(beat(p, BEATS.combo.open))
-      yaw = -0.52
-      pitch = -0.36
+      yaw = -0.34
+      pitch = 0.46
       push = lerp(COMBO_PUSH.from, COMBO_PUSH.to, p)
     } else {
-      // scene 04 is the same box played in reverse: it closes, and settles
-      // straight-on so the printed lid reads as a hero shot.
+      // scene 04 is the same box in reverse: it closes and settles straight-on,
+      // so the printed lid lands as a hero shot on the final frame.
       const closeT = easeOut(beat(p, BEATS.shakes.close))
       openT = 1 - closeT
-      yaw = lerp(-0.52, 0, closeT)
-      pitch = lerp(-0.36, -0.07, closeT)
-      push = lerp(1, 1.12, p)
+      yaw = lerp(-0.34, 0, closeT)
+      pitch = lerp(0.46, 0.3, closeT)
+      push = lerp(0.98, 1.14, p)
     }
 
     eased.current.open = damp(eased.current.open, openT, 7, dt)
@@ -201,25 +239,31 @@ export default function ComboBox({ scene }: Props) {
     eased.current.pitch = damp(eased.current.pitch, pitch, 6, dt)
     eased.current.push = damp(eased.current.push, push, 6, dt)
 
-    const fit = Math.min(world.w / (W * 1.45), world.h / (H * 3.1))
-    group.current.position.set(world.x, world.y, 0)
+    // fit the tray plus its swung-open lid inside the published slot
+    const fit = Math.min(world.w / (W * (isMobile ? 1.3 : 1.12)), world.h / (isMobile ? 1.7 : 1.8))
+    group.current.position.set(world.x, world.y - fit * 0.08, 0)
     group.current.rotation.set(eased.current.pitch, eased.current.yaw, 0)
     group.current.scale.setScalar(fit * eased.current.push)
 
     lid.current.rotation.x = LID_OPEN * eased.current.open
 
     if (contents.current) {
-      // billboard the photographic contents against the box's own rotation
-      const q = group.current.quaternion.clone().invert()
-      contents.current.quaternion.copy(q)
+      contents.current.quaternion.copy(
+        billboardQ.current.copy(group.current.quaternion).invert(),
+      )
       const rise = eased.current.open
-      contents.current.position.y = lerp(-H * 0.32, H * 0.46, rise)
-      contents.current.scale.setScalar(lerp(0.92, 1, rise))
-      const mats = contents.current.children as THREE.Mesh[]
-      mats.forEach((m, i) => {
-        const mat = m.material as THREE.MeshBasicMaterial
-        mat.opacity = clamp01((rise - i * 0.06) * 3)
+      contents.current.position.y = lerp(-H * 0.5, H * 0.78, rise)
+      contents.current.position.z = lerp(0, 0.12, rise)
+      contents.current.scale.setScalar(lerp(0.86, 1, rise))
+      contents.current.children.forEach((child, i) => {
+        const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial
+        mat.opacity = clamp01((rise - i * 0.05) * 3.2)
       })
+    }
+
+    if (shadow.current) {
+      const mat = shadow.current.material as THREE.MeshBasicMaterial
+      mat.opacity = lerp(0.62, 0.44, eased.current.open)
     }
 
     const settled =
@@ -229,12 +273,33 @@ export default function ComboBox({ scene }: Props) {
     markBusy(`box:${scene}`, !settled)
   })
 
-  if (!print) return null
-
   return (
     <group ref={group}>
-      {/* --- base tray ------------------------------------------------- */}
-      <Face size={[W, H]} position={[0, 0, D / 2]} map={kraft} tint={TINT.front} />
+      {/* counter contact shadow */}
+      <mesh
+        ref={shadow}
+        position={[0, -H / 2 - 0.012, 0.06]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        renderOrder={-2}
+      >
+        <planeGeometry args={[W * 1.5, D * 2.1]} />
+        <meshBasicMaterial
+          map={ground}
+          transparent
+          toneMapped={false}
+          depthWrite={false}
+          opacity={0.6}
+        />
+      </mesh>
+
+      {/* --- tray ---------------------------------------------------------- */}
+      <Face
+        size={[W, D]}
+        position={[0, -H / 2, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        map={kraft}
+        tint={TINT.floor}
+      />
       <Face size={[W, H]} position={[0, 0, -D / 2]} map={kraft} tint={TINT.back} />
       <Face
         size={[D, H]}
@@ -250,44 +315,62 @@ export default function ComboBox({ scene }: Props) {
         map={kraft}
         tint={TINT.right}
       />
+
+      {/* front wall, carrying the printed strap */}
+      <Face size={[W, H]} position={[0, 0, D / 2]} map={kraft} tint={TINT.front} order={7} />
+      <mesh position={[0, -H * 0.06, D / 2 + 0.004]} renderOrder={8}>
+        <planeGeometry args={[W * 0.9, H * 0.4]} />
+        <meshBasicMaterial
+          map={frontPrint}
+          transparent
+          toneMapped={false}
+          color={grey(TINT.front)}
+        />
+      </mesh>
+
+      {/* rim highlights so the open edges catch the key */}
       <Face
-        size={[W, D]}
-        position={[0, -H / 2, 0]}
+        size={[W, 0.03]}
+        position={[0, H / 2, D / 2 + 0.002]}
         rotation={[-Math.PI / 2, 0, 0]}
         map={kraft}
-        tint={TINT.floor}
+        tint={TINT.rim}
+        order={9}
       />
-      {/* inner back wall, a shade darker, so the open box reads as a cavity */}
       <Face
-        size={[W - 0.02, H - 0.02]}
-        position={[0, 0, -D / 2 + 0.012]}
+        size={[W, 0.03]}
+        position={[0, H / 2, -D / 2 - 0.002]}
+        rotation={[-Math.PI / 2, 0, 0]}
         map={kraft}
-        tint={TINT.inner}
+        tint={0.66}
+        order={-1}
       />
 
-      {/* --- contents: photographic, camera-facing --------------------- */}
+      {/* --- contents: photographic, camera-facing -------------------------- */}
       <group ref={contents}>
-        <mesh position={[-0.42, 0, 0.12]} renderOrder={3}>
-          <planeGeometry args={[0.62, 0.62 * (1186 / 890)]} />
-          <meshBasicMaterial map={props[0]} transparent toneMapped={false} depthWrite={false} />
+        <mesh position={[-0.46, 0.06, -0.04]} renderOrder={3}>
+          <planeGeometry args={[0.72, 0.72 * (1106 / 890)]} />
+          <meshBasicMaterial map={food[0]} transparent toneMapped={false} depthWrite={false} />
         </mesh>
-        <mesh position={[0.22, -0.06, 0.2]} renderOrder={4}>
-          <planeGeometry args={[0.5, 0.5 * (627 / 861)]} />
-          <meshBasicMaterial map={props[1]} transparent toneMapped={false} depthWrite={false} />
+        <mesh position={[0.63, 0.16, -0.12]} renderOrder={2}>
+          <planeGeometry args={[0.38, 0.38 * (959 / 525)]} />
+          <meshBasicMaterial map={food[2]} transparent toneMapped={false} depthWrite={false} />
         </mesh>
-        <mesh position={[0.6, 0.08, 0.05]} renderOrder={2}>
-          <planeGeometry args={[0.34, 0.34 * (959 / 525)]} />
-          <meshBasicMaterial map={props[2]} transparent toneMapped={false} depthWrite={false} />
+        <mesh position={[0.17, -0.12, 0.08]} renderOrder={4}>
+          <planeGeometry args={[0.58, 0.58 * (627 / 861)]} />
+          <meshBasicMaterial map={food[1]} transparent toneMapped={false} depthWrite={false} />
         </mesh>
       </group>
 
-      {/* --- hinged lid ------------------------------------------------ */}
-      <group ref={lid} position={[0, H / 2, -D / 2]}>
-        <mesh position={[0, 0, D / 2]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={6}>
+      {/* --- hinged lid ------------------------------------------------------ */}
+      <group ref={lid} position={[0, H / 2, HINGE_Z]}>
+        {/* printed outer face */}
+        <mesh position={[0, 0.004, D / 2]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={6}>
           <planeGeometry args={[W, D]} />
-          <meshBasicMaterial map={print} toneMapped={false} side={THREE.FrontSide} />
+          <meshBasicMaterial map={lidPrint} toneMapped={false} side={THREE.FrontSide} />
         </mesh>
-        <mesh position={[0, -0.006, D / 2]} rotation={[Math.PI / 2, 0, 0]} renderOrder={5}>
+        {/* plain board underside */}
+        <mesh position={[0, -0.004, D / 2]} rotation={[Math.PI / 2, 0, 0]} renderOrder={6}>
           <planeGeometry args={[W, D]} />
           <meshBasicMaterial
             map={kraft}
@@ -296,10 +379,15 @@ export default function ComboBox({ scene }: Props) {
             side={THREE.FrontSide}
           />
         </mesh>
-        {/* lid lip so the closed box has thickness */}
-        <mesh position={[0, -0.03, D]} renderOrder={6}>
-          <planeGeometry args={[W, 0.06]} />
-          <meshBasicMaterial map={kraft} color={grey(TINT.front)} toneMapped={false} />
+        {/* front lip gives the closed box real thickness */}
+        <mesh position={[0, -0.028, D]} renderOrder={7}>
+          <planeGeometry args={[W, 0.056]} />
+          <meshBasicMaterial
+            map={kraft}
+            color={grey(TINT.front * 1.05)}
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
         </mesh>
       </group>
     </group>

@@ -5,8 +5,8 @@ import DisplayHeading from '@/components/ui/DisplayHeading'
 import Eyebrow from '@/components/ui/Eyebrow'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
 import { beat, gsap, useGSAP } from '@/lib/gsap'
-import { BEATS, MOBILE_QUERY, SECTION_ID, pinHeight } from '@/lib/scroll-map'
-import { prefersReducedMotion, useMediaQuery } from '@/lib/reduced-motion'
+import { BEATS, SECTION_ID } from '@/lib/scroll-map'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 /**
  * 04 — OVERTIME SHAKES. The same box, played in reverse: it closes, and settles
@@ -19,7 +19,6 @@ export default function SceneShakes() {
   const slot = useRef<HTMLDivElement>(null)
   const copy = useRef<HTMLDivElement>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
-  const isMobile = useMediaQuery(MOBILE_QUERY)
 
   useGSAP(
     () => {
@@ -47,7 +46,6 @@ export default function SceneShakes() {
     id: 'shakes',
     section,
     slot,
-    vh: pinHeight('shakes', isMobile),
     onUpdate: (p) => tl.current?.progress(beat(p, BEATS.shakes.copy)),
   })
 
@@ -70,10 +68,10 @@ export default function SceneShakes() {
       <div
         ref={slot}
         aria-hidden="true"
-        className="pointer-events-none absolute right-[4vw] top-1/2 h-[46svh] w-[54vw] -translate-y-1/2 max-lg:right-0 max-lg:top-[36%] max-lg:h-[34svh] max-lg:w-full"
+        className="pointer-events-none absolute right-[4vw] top-1/2 h-[46svh] w-[54vw] -translate-y-1/2 max-lg:right-[5vw] max-lg:top-[40%] max-lg:h-[30svh] max-lg:w-[90vw]"
       />
 
-      <div className="shell pointer-events-none relative flex h-full items-center">
+      <div className="shell pointer-events-none relative z-10 flex h-full items-center">
         <div
           ref={copy}
           className="pointer-events-auto w-full max-w-[26rem] opacity-0 lg:w-[34%] lg:max-w-[28rem] max-lg:absolute max-lg:bottom-[8svh] max-lg:left-0 max-lg:right-0 max-lg:mx-auto max-lg:max-w-none max-lg:px-[var(--gutter)]"

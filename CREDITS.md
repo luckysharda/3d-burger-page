@@ -12,7 +12,7 @@ Menu photography is CC0 / Unsplash Licence, free for commercial use:
 | File | Source |
 |---|---|
 | `public/menu/free-throw.*` | https://unsplash.com/photos/1568901346375-23c9450c58cd |
-| `public/menu/layup.*` | https://unsplash.com/photos/1550547660-d9450f859349 |
+| `public/menu/layup.*` | https://unsplash.com/photos/1607013251379-e6eecfffe234 |
 | `public/menu/hook-shot.*` | https://unsplash.com/photos/1594212699903-ec8a3eca50f5 |
 | `public/menu/timeout-fries.*` | https://unsplash.com/photos/1630384060421-cb20d0e0649d |
 | `public/menu/loaded-fries.*` | https://unsplash.com/photos/1573080496219-bb080dd4f877 |

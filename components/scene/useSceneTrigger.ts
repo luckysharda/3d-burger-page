@@ -2,7 +2,7 @@
 
 import { useRef, type RefObject } from 'react'
 import { ScrollTrigger, useGSAP } from '@/lib/gsap'
-import { SCRUB, type SceneId } from '@/lib/scroll-map'
+import { MOBILE_QUERY, SCRUB, pinHeight, type SceneId } from '@/lib/scroll-map'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { sceneProgress, sceneSlot, setSceneActive } from './useSceneStore'
 import { invalidateStage } from './Stage'
@@ -22,10 +22,9 @@ export function useSceneTrigger(opts: {
   id: SceneId
   section: RefObject<HTMLElement | null>
   slot: RefObject<HTMLElement | null>
-  vh: number
   onUpdate?: (p: number) => void
 }) {
-  const { id, section, slot, vh } = opts
+  const { id, section, slot } = opts
   const cb = useRef(opts.onUpdate)
   cb.current = opts.onUpdate
 
@@ -64,7 +63,15 @@ export function useSceneTrigger(opts: {
       const st = ScrollTrigger.create({
         trigger: el,
         start: 'top top',
-        end: () => `+=${vh}%`,
+        // Resolved on every refresh rather than captured at creation: the pin
+        // length is breakpoint-dependent, and recreating triggers when the
+        // breakpoint flips leaves every later section's start position stale.
+        // `vh` is the section's total budget *including* the pinned viewport,
+        // so the scrubbed distance is what is left after that first 100vh.
+        end: () => {
+          const mobile = window.matchMedia(MOBILE_QUERY).matches
+          return `+=${Math.max(50, pinHeight(id, mobile) - 100)}%`
+        },
         pin: true,
         pinSpacing: true,
         anticipatePin: 1,
@@ -86,6 +93,6 @@ export function useSceneTrigger(opts: {
 
       return () => st.kill()
     },
-    { scope: section, dependencies: [id, vh] },
+    { scope: section, dependencies: [id] },
   )
 }

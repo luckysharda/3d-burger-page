@@ -251,7 +251,7 @@ def main():
     wood(1600, 900).convert("RGB").save(out("textures", "wood.jpg"), quality=84)
 
     # 6. menu photography ---------------------------------------------------
-    MENU = [("free-throw","burger-b"),("layup","burger-d"),("hook-shot","burger-a"),
+    MENU = [("free-throw","burger-b"),("layup","alt3"),("hook-shot","burger-a"),
             ("timeout-fries","fries-b"),("loaded-fries","fries-a"),("shakes","shake-a")]
     for slug, srcname in MENU:
         im = Image.open(os.path.join(SCRATCH, "stock", srcname + ".jpg")).convert("RGB")

@@ -4,7 +4,9 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 
-if (typeof window !== 'undefined' && !gsap.core.globals().ScrollTrigger) {
+let registered = false
+if (typeof window !== 'undefined' && !registered) {
+  registered = true
   gsap.registerPlugin(ScrollTrigger, useGSAP)
   // Lenis is the scroll owner; ScrollTrigger must not also listen to resize-scroll.
   ScrollTrigger.config({ ignoreMobileResize: true })

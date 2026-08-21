@@ -117,7 +117,7 @@ export default function Nav() {
         <a
           href={`#${SECTION_ID.hero}`}
           aria-label="All Star Burgers — back to top"
-          className="flex min-w-0 items-center gap-2 text-ink sm:gap-2.5 md:gap-3"
+          className="flex min-h-11 min-w-0 items-center gap-2 text-ink sm:gap-2.5 md:gap-3"
         >
           <BadgeMark
             size={44}
@@ -142,7 +142,7 @@ export default function Nav() {
 
           <PillButton
             href={`#${SECTION_ID.lineup}`}
-            className="shrink-0 text-[length:var(--t-micro)] tracking-[0.14em] sm:text-[length:var(--t-label)] sm:tracking-[0.16em]"
+            className="min-h-11 shrink-0 text-[length:var(--t-micro)] tracking-[0.14em] sm:text-[length:var(--t-label)] sm:tracking-[0.16em]"
           >
             ORDER NOW
           </PillButton>

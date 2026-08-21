@@ -5,8 +5,8 @@ import DisplayHeading from '@/components/ui/DisplayHeading'
 import Eyebrow from '@/components/ui/Eyebrow'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
 import { beat, gsap, useGSAP } from '@/lib/gsap'
-import { BEATS, MOBILE_QUERY, SECTION_ID, pinHeight } from '@/lib/scroll-map'
-import { prefersReducedMotion, useMediaQuery } from '@/lib/reduced-motion'
+import { BEATS, SECTION_ID } from '@/lib/scroll-map'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 /**
  * 03 — GAME DAY COMBO. The box opens on scroll.
@@ -21,7 +21,6 @@ export default function SceneCombo() {
   const copy = useRef<HTMLDivElement>(null)
   const handoff = useRef<HTMLDivElement>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
-  const isMobile = useMediaQuery(MOBILE_QUERY)
 
   useGSAP(
     () => {
@@ -49,7 +48,6 @@ export default function SceneCombo() {
     id: 'combo',
     section,
     slot,
-    vh: pinHeight('combo', isMobile),
     onUpdate: (p) => {
       tl.current?.progress(beat(p, BEATS.combo.copy))
       if (handoff.current) {
@@ -80,10 +78,10 @@ export default function SceneCombo() {
       <div
         ref={slot}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[4vw] top-1/2 h-[46svh] w-[56vw] -translate-y-1/2 max-lg:left-0 max-lg:top-[36%] max-lg:h-[34svh] max-lg:w-full"
+        className="pointer-events-none absolute left-[4vw] top-1/2 h-[46svh] w-[56vw] -translate-y-1/2 max-lg:left-[5vw] max-lg:top-[40%] max-lg:h-[30svh] max-lg:w-[90vw]"
       />
 
-      <div className="shell pointer-events-none relative flex h-full items-center justify-end">
+      <div className="shell pointer-events-none relative z-10 flex h-full items-center justify-end">
         <div
           ref={copy}
           className="pointer-events-auto w-full max-w-[26rem] text-right opacity-0 lg:w-[34%] lg:max-w-[28rem] max-lg:absolute max-lg:bottom-[8svh] max-lg:left-0 max-lg:right-0 max-lg:mx-auto max-lg:max-w-none max-lg:px-[var(--gutter)] max-lg:text-left"

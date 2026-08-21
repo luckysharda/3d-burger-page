@@ -103,18 +103,20 @@ export default function Footer() {
           <div className="border-t border-[var(--rule-dk)] pt-10 lg:border-t-0 lg:border-l lg:px-[clamp(24px,3vw,56px)] lg:pt-0">
             <h2 className={COL_HEAD}>Socials + contact</h2>
 
-            <ul className="mt-4 flex flex-col">
-              {LINKS.map((link) => (
-                <li key={link.label} className="border-b border-[var(--rule-dk)] last:border-b-0">
-                  <a
-                    href={link.href}
-                    className="label block py-4 break-words text-[var(--bone-72)] transition-colors duration-[var(--d-fast)] ease-[var(--ease-out)] hover:text-orange"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <nav aria-label="Social and contact">
+              <ul className="mt-4 flex flex-col">
+                {LINKS.map((link) => (
+                  <li key={link.label} className="border-b border-[var(--rule-dk)] last:border-b-0">
+                    <a
+                      href={link.href}
+                      className="label block py-4 break-words text-[var(--bone-72)] transition-colors duration-[var(--d-fast)] ease-[var(--ease-out)] hover:text-orange"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </div>
 
           {/* 3 — the order block. Full width on mobile, full column height on desktop. */}
@@ -149,10 +151,10 @@ export default function Footer() {
           className="flex flex-col gap-3 border-t border-[var(--rule-dk)] pt-8 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8"
           style={{ marginTop: 'clamp(48px,7vw,88px)' }}
         >
-          <p className="micro text-[10px] text-[var(--bone-40)]">
+          <p className="micro text-[var(--bone-40)]">
             © 2026 All Star Burgers · All rights reserved · Privacy · Accessibility
           </p>
-          <p className="text-[10px] leading-[1.4] tracking-[0.02em] text-[var(--bone-40)] sm:shrink-0 sm:text-right">
+          <p className="text-[length:var(--t-micro)] leading-[1.4] tracking-[0.02em] text-[var(--bone-40)] sm:shrink-0 sm:text-right">
             A fictional brand, built as a demo.
           </p>
         </div>

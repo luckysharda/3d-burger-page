@@ -145,10 +145,10 @@ export default function Marquee() {
     <section
       ref={root}
       id={SECTION_ID.marquee}
-      className="relative flex h-[34vh] min-h-[168px] w-full select-none items-center overflow-hidden bg-cream md:h-[60vh]"
+      aria-hidden="true"
+      className="relative flex h-[34svh] min-h-[168px] w-full select-none items-center overflow-hidden bg-cream md:h-[60svh]"
     >
       <div
-        aria-hidden="true"
         className="display flex w-max shrink-0 flex-nowrap items-center text-blush-ink"
         style={{ fontSize: 'clamp(3rem, 11vw, 11rem)', lineHeight: 1 }}
       >

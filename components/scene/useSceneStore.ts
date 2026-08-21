@@ -61,6 +61,17 @@ const EMPTY: SceneId[] = []
 const getSnapshot = () => active
 const getServerSnapshot = () => EMPTY
 
+if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+  // Dev-only inspection handle: `__asb.active()` in the console tells you which
+  // scene believes it is on screen, and `__asb.slots()` where it is drawing.
+  ;(window as unknown as Record<string, unknown>).__asb = {
+    active: () => active,
+    slots: () => slots,
+    progress: () => progress,
+    busy: () => [...busy],
+  }
+}
+
 export function useActiveScenes(): SceneId[] {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
