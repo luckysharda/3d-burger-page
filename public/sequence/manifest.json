@@ -1,28 +1,28 @@
 {
-  "frames": 63,
+  "frames": 62,
   "aspect": 0.9905,
-  "explodedAspect": 0.5902,
+  "explodedAspect": 0.5884,
   "assembledAspect": 1.3141,
   "callouts": [
     {
       "ny": 0.1231,
-      "nxRight": 0.878
+      "nxRight": 0.8788
     },
     {
       "ny": 0.2477,
-      "nxRight": 0.8648
+      "nxRight": 0.8656
     },
     {
       "ny": 0.363,
-      "nxRight": 0.9856
+      "nxRight": 0.9829
     },
     {
       "ny": 0.4752,
-      "nxRight": 0.8924
+      "nxRight": 0.8893
     },
     {
       "ny": 0.5766,
-      "nxRight": 0.9147
+      "nxRight": 0.9038
     },
     {
       "ny": 0.7051,
@@ -30,11 +30,11 @@
     },
     {
       "ny": 0.8177,
-      "nxRight": 0.9042
+      "nxRight": 0.9025
     },
     {
       "ny": 0.9183,
-      "nxRight": 0.9173
+      "nxRight": 0.917
     }
   ]
 }
