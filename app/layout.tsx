@@ -33,6 +33,9 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  // The one literal in this file, and unavoidable: a <meta name="theme-color">
+  // is read by the browser chrome, which never resolves var(). It is --color-ink's
+  // own value — keep the two in step if the token ever moves.
   themeColor: '#0B0B0C',
   colorScheme: 'dark',
   width: 'device-width',

@@ -14,7 +14,7 @@ import { prefersReducedMotion } from '@/lib/reduced-motion'
  * Three beats on one pinned, scrubbed timeline:
  *   0.00–0.30  dolly    camera pushes in, the glow behind the stack swells
  *   0.30–0.72  explode  eight layers separate (owned by the WebGL scene)
- *   0.72–1.00  copy     the right-hand block lands, layers hold and breathe
+ *   0.72–1.00  copy     the right-hand block lands; the layers just hold
  *
  * The burger itself is drawn by components/scene/BurgerLayers into the invisible
  * `slot` div below, so the 3D always lands exactly where CSS puts the box.
@@ -92,7 +92,7 @@ export default function SceneSmash() {
       <div
         ref={glow}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[30%] top-1/2 h-[54svh] w-[54svh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-30 blur-[60px] max-lg:left-1/2 max-lg:top-[38%]"
+        className="pointer-events-none absolute left-[30%] top-1/2 h-[54svh] w-[54svh] -translate-x-1/2 -translate-y-1/2 opacity-30 blur-[60px] max-lg:left-1/2 max-lg:top-[38%]"
         style={{
           background:
             `radial-gradient(circle, color-mix(in srgb, var(--color-orange) 20%, transparent) 0%, color-mix(in srgb, var(--color-orange-deep) 9%, transparent) 42%, transparent 70%)`,

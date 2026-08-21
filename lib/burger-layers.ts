@@ -32,8 +32,6 @@ type LayerSpec = {
   restStep: number
   /** offset at full explode, as a fraction of assembled burger height (brief §01) */
   explodePct: number
-  /** z rotation at full explode, degrees */
-  rotZ: number
   /** depth offset so the perspective camera produces real parallax on the dolly */
   z: number
   /** annotation shown in The Stack — omit for layers we don't call out */
@@ -43,6 +41,10 @@ type LayerSpec = {
 /**
  * Layer art is cut from a single exploded-burger photograph, so the eight
  * pieces share one light direction and one grade. Order is top → bottom.
+ *
+ * The brief also specified a per-layer z rotation (±1.4°). Measuring the
+ * client's reference film showed the layers hold one strict vertical axis
+ * instead, so those values are gone rather than sitting here unread.
  */
 const SPEC: LayerSpec[] = [
   {
@@ -51,7 +53,6 @@ const SPEC: LayerSpec[] = [
     px: { w: 834, h: 292 },
     restStep: 168,
     explodePct: 0.46,
-    rotZ: 1.2,
     z: 0.42,
     callout: { label: 'SESAME BRIOCHE CROWN', sub: 'BUTTERED · GRIDDLE-TOASTED', side: 'right' },
   },
@@ -61,7 +62,6 @@ const SPEC: LayerSpec[] = [
     px: { w: 820, h: 250 },
     restStep: 74,
     explodePct: 0.3,
-    rotZ: -0.8,
     z: 0.3,
     callout: { label: 'MELTED AMERICAN', sub: 'FOLDED ON THE FLATTOP', side: 'right' },
   },
@@ -71,7 +71,6 @@ const SPEC: LayerSpec[] = [
     px: { w: 856, h: 260 },
     restStep: 104,
     explodePct: 0.19,
-    rotZ: 1.8,
     z: 0.18,
     callout: { label: 'THICK-CUT BACON', sub: 'PRESSED CRISP, THREE STRIPS', side: 'right' },
   },
@@ -81,7 +80,6 @@ const SPEC: LayerSpec[] = [
     px: { w: 886, h: 336 },
     restStep: 128,
     explodePct: 0.11,
-    rotZ: -1.4,
     z: 0.06,
     callout: { label: 'FLATTOP ONIONS', sub: 'CHARRED IN BEEF FAT', side: 'right' },
   },
@@ -91,7 +89,6 @@ const SPEC: LayerSpec[] = [
     px: { w: 770, h: 235 },
     restStep: 52,
     explodePct: 0.03,
-    rotZ: 0.6,
     z: -0.06,
   },
   {
@@ -100,7 +97,6 @@ const SPEC: LayerSpec[] = [
     px: { w: 890, h: 316 },
     restStep: 138,
     explodePct: -0.07,
-    rotZ: -1.0,
     z: -0.18,
     callout: { label: 'SMASH BEEF PATTY', sub: 'TWO · 4OZ · LACE-EDGED', side: 'right' },
   },
@@ -110,7 +106,6 @@ const SPEC: LayerSpec[] = [
     px: { w: 854, h: 303 },
     restStep: 100,
     explodePct: -0.18,
-    rotZ: 0.9,
     z: -0.3,
   },
   {
@@ -119,7 +114,6 @@ const SPEC: LayerSpec[] = [
     px: { w: 842, h: 290 },
     restStep: 0,
     explodePct: -0.28,
-    rotZ: 0,
     z: -0.42,
     callout: { label: 'TOASTED HEEL', sub: 'BUTTER-SEARED, EDGE TO EDGE', side: 'right' },
   },
@@ -142,8 +136,6 @@ export type BurgerLayer = LayerSpec & {
   restY: number
   /** centre-y at full explode, burger units */
   explodeY: number
-  /** rotation at full explode, radians */
-  rotZRad: number
 }
 
 import { EXPLODE_GAIN } from './scroll-map'
@@ -166,7 +158,6 @@ export const LAYERS: BurgerLayer[] = (() => {
       h: l.px.h / ASSEMBLED_PX,
       restY,
       explodeY: restY + l.explodePct * EXPLODE_GAIN,
-      rotZRad: (l.rotZ * Math.PI) / 180,
     }
   })
 })()

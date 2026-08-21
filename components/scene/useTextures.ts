@@ -31,10 +31,6 @@ export function useTextures(urls: string[]): THREE.Texture[] {
   }, [loaded])
 }
 
-export function useTexture(url: string): THREE.Texture {
-  return useTextures([url])[0]
-}
-
 export function preloadTextures(urls: string[]) {
   useLoader.preload(THREE.TextureLoader, urls)
 }

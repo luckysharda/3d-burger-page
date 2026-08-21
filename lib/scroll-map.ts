@@ -49,7 +49,7 @@ export const BEATS = {
     dolly: [0.0, 0.3],
     /** the eight layers separate */
     explode: [0.3, 0.72],
-    /** right-side copy block lands, layers hold and breathe */
+    /** right-side copy block lands; the layers hold, nothing else moves */
     copy: [0.72, 1.0],
   },
   stack: {
@@ -122,9 +122,6 @@ export const COMBO_PUSH = { from: 0.98, to: 1.14 } as const
  * goes in first and the sauces last, which is how a pass actually builds a box.
  */
 export const PACK_ORDER = ['burger', 'fries', 'coffee', 'sauce-a', 'sauce-b'] as const
-
-/** Idle breathing applied to layers once they've landed. */
-export const BREATH = { amplitude: 0.04, periodSec: 3 } as const
 
 /** Menu-card batch reveal — style guide §6 "stagger everything that's a set". */
 export const REVEAL = {

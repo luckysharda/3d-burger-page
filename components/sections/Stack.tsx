@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import Callout from '@/components/ui/Callout'
 import DisplayHeading from '@/components/ui/DisplayHeading'
 import Eyebrow from '@/components/ui/Eyebrow'
@@ -11,7 +11,45 @@ import { beat, gsap, useGSAP } from '@/lib/gsap'
 import { BEATS, REVEAL, SECTION_ID } from '@/lib/scroll-map'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 
-const LEADER_REACH = 56
+/**
+ * The vertical rail every leader line stops on, as a 0–1 fraction of the
+ * exploded box's width: the right edge of the widest layer. Each line runs its
+ * own distance — from its layer's edge out to the rail — so all six *end* on
+ * the same x and the labels read as one column instead of a ragged fringe.
+ */
+const LEADER_RAIL = Math.max(...CALLOUTS.map((c) => c.nxRight))
+
+/**
+ * Figure geometry, in one place, as custom properties the whole column reads.
+ *
+ * The exploded stack is a tall, narrow figure (aspect ≈ 0.36 — see EXPLODE_GAIN
+ * in lib/scroll-map.ts), so nothing here may be a fixed pixel constant: the box
+ * is sized from the viewport, and the annotation scales with the box.
+ *
+ *   --fig-h  as tall as the breakpoint wants, but never taller than what is
+ *            left of the viewport once the nav, the headline and — below lg —
+ *            the two-column label list have been paid for (--fig-reserve).
+ *            Below lg that reserve is what keeps the section inside 100svh on
+ *            a 320x640 phone; at lg the width cap keeps a tall, narrow window
+ *            (an iPad in portrait) from crushing the headline column.
+ *   --fig-w  the same box's width. Derived from --fig-h with the exact aspect
+ *            the media slot is given, so leader maths and the rendered burger
+ *            can't disagree.
+ *   --leader-gap    rail → dot, a share of the figure's own width.
+ *   --label-rail    what the annotation column needs: that gap plus dot, label
+ *                   gutter and the widest label (~194px measured). The lg grid
+ *                   reserves it as a real track instead of a blind spacer.
+ */
+const FIGURE = {
+  '--fig-h': 'clamp(9rem, calc(100svh - var(--fig-reserve)), var(--fig-max))',
+  '--fig-w': `calc(var(--fig-h) * ${EXPLODED_ASPECT})`,
+  '--leader-gap': 'clamp(1.5rem, calc(var(--fig-w) * 0.3), 5.5rem)',
+  '--label-rail': 'calc(var(--leader-gap) + 14rem)',
+} as CSSProperties
+
+/** Length of one leader: its layer's edge → the shared rail → the gap. */
+const leader = (nxRight: number) =>
+  `calc(var(--fig-w) * ${LEADER_RAIL - nxRight} + var(--leader-gap))`
 
 /**
  * 02 — THE STACK. A technical drawing of a sandwich.
@@ -110,9 +148,12 @@ export default function Stack() {
       </div>
 
       <div className="shell relative z-10 flex h-full flex-col justify-center gap-2 pt-[var(--nav-h)] lg:gap-0">
-        <div className="grid grid-cols-1 items-center gap-4 lg:h-full lg:gap-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div
+          style={FIGURE}
+          className="grid grid-cols-1 items-center gap-4 [--fig-max:44svh] [--fig-reserve:26rem] sm:[--fig-max:52svh] sm:[--fig-reserve:23rem] lg:h-full lg:gap-8 lg:[--fig-max:min(76svh,58vw)] lg:[--fig-reserve:9rem] lg:grid-cols-[minmax(0,1fr)_auto_minmax(var(--label-rail),1fr)]"
+        >
           {/* left: hairline, eyebrow, headline, hairline */}
-          <header className="max-lg:pt-2">
+          <header className="max-lg:pt-2 lg:max-w-[22rem]">
             <span data-stack-rule className="mb-4 block h-px w-full origin-left bg-[var(--rule)] lg:mb-6" />
             <Eyebrow dash tone="dark" className="mb-3 lg:mb-5">
               THE ANATOMY
@@ -134,7 +175,7 @@ export default function Stack() {
           </header>
 
           {/* centre: the exploded stack + its leader lines */}
-          <div className="relative mx-auto h-[34svh] sm:h-[40svh] lg:h-[66svh]" style={{ aspectRatio: EXPLODED_ASPECT }}>
+          <div className="relative mx-auto h-[var(--fig-h)]" style={{ aspectRatio: EXPLODED_ASPECT }}>
             <div ref={slot} aria-hidden="true" className="absolute inset-0 -z-10" />
             <ul className="absolute inset-0 max-lg:hidden">
               {CALLOUTS.map((c) => (
@@ -144,18 +185,20 @@ export default function Stack() {
                   sub={c.sub}
                   ny={c.ny}
                   nxRight={c.nxRight}
-                  reach={LEADER_REACH}
+                  reach={leader(c.nxRight)}
                 />
               ))}
             </ul>
           </div>
 
-          {/* right: spacer on desktop — the callouts occupy it via overflow */}
+          {/* right: the annotation column. The callouts overflow the centre
+              track to reach it, so this one holds --label-rail open for them —
+              the labels give ground to nothing, the figure gives ground first. */}
           <div aria-hidden="true" className="max-lg:hidden" />
         </div>
 
         {/* mobile: callouts become a plain two-column list under the image */}
-        <ul className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-2.5 pb-4 lg:hidden">
+        <ul className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-2 pb-3 lg:hidden">
           {CALLOUTS.map((c) => (
             <li key={c.id} className="border-t border-[var(--rule)] pt-1.5">
               <span className="label block text-[10px] leading-tight text-[var(--ink-60)]">

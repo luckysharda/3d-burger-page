@@ -1,5 +1,3 @@
-'use client'
-
 /**
  * Annotation callout for The Stack.
  *
@@ -10,6 +8,10 @@
  * The line is a 1px element scaled on X rather than an SVG stroke: it draws the
  * same way, stays exactly 1px at every zoom and DPR, and needs no viewBox maths
  * to stay glued to a fluid box.
+ *
+ * `reach` is a CSS length, not a number: the caller sizes each line so that all
+ * of them *end* on one vertical rail, which is what turns six annotations into
+ * a single column of labels. See components/sections/Stack.tsx.
  */
 export default function Callout({
   label,
@@ -24,8 +26,8 @@ export default function Callout({
   ny: number
   /** layer's right edge as a 0–1 fraction of the exploded box width */
   nxRight: number
-  /** how far past the box the line runs, in px */
-  reach: number
+  /** CSS length: how far past this layer's own edge the line runs */
+  reach: string
 }) {
   return (
     <li

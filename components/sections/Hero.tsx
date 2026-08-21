@@ -25,15 +25,18 @@ const HERO_BLUR =
  *   the LCP image is never gated on hydration, and globals.css already collapses
  *   animation-duration under prefers-reduced-motion, flattening it to the end state.
  *
- * Every colour here is a design token. The single literal — the `#1a1a1c` inside
- * `var(--color-ink-raised, …)` — is the token's own value, kept only as a fallback
- * because Tailwind v4 emits `@theme` vars on demand and no utility references
- * `ink-raised`. It is the emboss start state, so it matches --ink-raised by
- * definition. Do not re-flag it, and do not replace it with a different literal.
+ * Every colour here is a design token. Tailwind v4 emits an `@theme` variable
+ * whenever the scanned source references it, and the `var(--color-ink-raised)`
+ * below is that reference — the compiled stylesheet carries the variable, so the
+ * emboss start state needs no hex fallback behind it.
+ *
+ * The one literal left in this file is `#F5F3EE` in the GSAP setup below: the
+ * colour plugin cannot parse `var()`, so the tween is handed the resolved token
+ * and the literal only stands in if the computed style comes back empty.
  */
 const HERO_CSS = `
 #${SECTION_ID.hero} h1{line-height:.86!important}
-#${SECTION_ID.hero} .hl-line{color:var(--color-ink-raised,#1a1a1c);text-shadow:0 1px 0 var(--rule-dk)}
+#${SECTION_ID.hero} .hl-line{color:var(--color-ink-raised);text-shadow:0 1px 0 var(--rule-dk)}
 @media (prefers-reduced-motion:reduce){#${SECTION_ID.hero} .hl-line{color:var(--color-bone);text-shadow:none}}
 @media (scripting:none){#${SECTION_ID.hero} .hl-line{color:var(--color-bone);text-shadow:none}}
 @keyframes heroMediaIn{0%{opacity:0;transform:scale(1.06)}38%{opacity:1}100%{opacity:1;transform:scale(1)}}
