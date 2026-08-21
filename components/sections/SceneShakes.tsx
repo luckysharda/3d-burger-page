@@ -61,14 +61,16 @@ export default function SceneShakes() {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            `radial-gradient(90% 70% at 62% 18%, color-mix(in srgb, var(--color-walnut) 42%, transparent) 0%, color-mix(in srgb, var(--color-charcoal) 82%, transparent) 48%, var(--color-ink) 80%)`,
+            'linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 55%, transparent), var(--color-ink)), url(/textures/steel.jpg)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
         }}
       />
 
       <div
         ref={slot}
         aria-hidden="true"
-        className="pointer-events-none absolute right-[4vw] top-1/2 h-[46svh] w-[54vw] -translate-y-1/2 max-lg:right-[5vw] max-lg:top-[40%] max-lg:h-[30svh] max-lg:w-[90vw]"
+        className="pointer-events-none absolute right-[2vw] top-1/2 h-[62svh] w-[56vw] -translate-y-1/2 max-lg:right-[3vw] max-lg:top-[38%] max-lg:h-[38svh] max-lg:w-[94vw]"
       />
 
       <div className="shell pointer-events-none relative z-10 flex h-full items-center">

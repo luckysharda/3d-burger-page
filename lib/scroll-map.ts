@@ -61,16 +61,18 @@ export const BEATS = {
     hold: [0.72, 1.0],
   },
   combo: {
-    /** lid rotates up and back, contents rise */
-    open: [0.05, 0.72],
+    /** the empty box's lid swings up and back */
+    open: [0.02, 0.3],
+    /** then it is packed: burger, fries, cold coffee, sauces — each drops in */
+    pack: [0.26, 0.82],
     /** copy enters from x:+60 */
     copy: [0.35, 0.6],
     /** next scene's media scales in over this one */
-    handoff: [0.82, 1.0],
+    handoff: [0.86, 1.0],
   },
   shakes: {
-    /** the same box, played in reverse — it closes */
-    close: [0.08, 0.7],
+    /** the same packed box, played in reverse — the lid comes down and seals */
+    close: [0.1, 0.72],
     /** copy enters from the left this time */
     copy: [0.32, 0.58],
     hold: [0.7, 1.0],
@@ -79,6 +81,26 @@ export const BEATS = {
 
 /** Per-layer stagger inside the explode window (fraction of the window each layer lags). */
 export const LAYER_STAGGER = 0.03
+
+/**
+ * Overall separation multiplier applied to the brief's per-layer offsets.
+ *
+ * Measured off the reference film: the stack's on-screen height only grows to
+ * 1.28x while its width falls to ~0.55x. That is not a small separation — it is
+ * a large one (~2.3x in local units) seen through a camera that pulls back as
+ * the layers part. The brief's relative offsets are kept exactly; this scales
+ * the whole set so the two motions compose to the filmed result.
+ */
+export const EXPLODE_GAIN = 1.8
+
+/**
+ * The camera retreat that makes room for it. Applied across the explode beat,
+ * multiplying whatever the dolly left behind.
+ */
+export const EXPLODE_PULLBACK = { from: 1, to: 0.57 } as const
+
+/** Slow turn of the whole stack — "spins gently while the ingredients separate". */
+export const SPIN = { radians: 0.34 } as const
 
 /** Camera dolly for scene 01: burger scale 1 → 1.85, drifts up 6%. */
 export const DOLLY = {
@@ -90,7 +112,16 @@ export const DOLLY = {
 } as const
 
 /** Camera push for scene 03. */
-export const COMBO_PUSH = { from: 1, to: 1.25 } as const
+export const COMBO_PUSH = { from: 0.98, to: 1.14 } as const
+
+/**
+ * The pack order, and where each item comes to rest inside the tray.
+ *
+ * Read off the reference film: burger left, fries centre, the cold coffee right,
+ * two sauce cups tucked at the front. They arrive in that order — the sandwich
+ * goes in first and the sauces last, which is how a pass actually builds a box.
+ */
+export const PACK_ORDER = ['burger', 'fries', 'coffee', 'sauce-a', 'sauce-b'] as const
 
 /** Idle breathing applied to layers once they've landed. */
 export const BREATH = { amplitude: 0.04, periodSec: 3 } as const

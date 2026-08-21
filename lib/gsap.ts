@@ -36,4 +36,16 @@ export function damp(current: number, target: number, lambda: number, dt: number
 
 /** Ease used for layer separation — food has mass, so it decelerates. */
 export const easeHeavy = (t: number) => 1 - Math.pow(1 - clamp01(t), 3)
+
+/**
+ * Smootherstep — zero velocity AND zero acceleration at both ends.
+ *
+ * This is the separation curve measured off the reference film: the layers do
+ * not snap away and they do not arrive with a bump. They ease out of rest,
+ * travel at an even rate through the middle, and settle without overshoot.
+ */
+export const easeSeparate = (x: number) => {
+  const t = clamp01(x)
+  return t * t * t * (t * (t * 6 - 15) + 10)
+}
 export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 4)

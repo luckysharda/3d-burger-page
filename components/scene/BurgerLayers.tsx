@@ -13,13 +13,14 @@ import {
 } from '@/lib/burger-layers'
 import {
   BEATS,
-  BREATH,
   DOLLY,
+  EXPLODE_PULLBACK,
   LAYER_STAGGER,
   MOBILE_QUERY,
+  SPIN,
   type SceneId,
 } from '@/lib/scroll-map'
-import { beat, clamp01, damp, easeHeavy, easeOut, lerp } from '@/lib/gsap'
+import { beat, clamp01, damp, easeOut, easeSeparate, lerp } from '@/lib/gsap'
 import { markBusy, sceneProgress, sceneSlot } from './useSceneStore'
 import { preloadTextures, useTextures } from './useTextures'
 import { useViewportUnits } from './useDomSync'
@@ -62,8 +63,7 @@ export default function BurgerLayers({ scene }: Props) {
   const meshes = useRef<THREE.Mesh[]>([])
   const shadow = useRef<THREE.Mesh>(null)
   /** eased state we damp towards the scroll target, so a stopped scrub still lands */
-  const eased = useRef({ y: LAYERS.map((l) => l.restY), rot: LAYERS.map(() => 0), dolly: 1 })
-  const clock = useRef(0)
+  const eased = useRef({ y: LAYERS.map((l) => l.restY), scale: 1, spin: 0 })
 
   // demand frameloop: textures resolving is not a scroll event, so ask for one frame
   useEffect(() => {
@@ -72,7 +72,6 @@ export default function BurgerLayers({ scene }: Props) {
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 30)
-    clock.current += dtRaw
     const slot = sceneSlot(scene).current
     const world = units.toWorld(slot)
     if (!world || !group.current) return
@@ -88,36 +87,41 @@ export default function BurgerLayers({ scene }: Props) {
     const boxAspect = scene === 'stack' ? EXPLODED_ASPECT : BURGER.aspect
     const fit = Math.min(world.w / boxAspect, world.h)
 
-    let dollyTarget = 1
+    let scaleTarget = 1
     let explodeT = 1
-    let rotAmount = 1
-    let breathe = 0
+    let spinTarget = 0
     let dollyDrift = 0
 
     if (scene === 'smash') {
       const d = easeOut(beat(p, BEATS.smash.dolly))
-      dollyTarget = lerp(DOLLY.scaleFrom, isMobile ? DOLLY.scaleToMobile : DOLLY.scaleTo, d)
       explodeT = beat(p, BEATS.smash.explode)
-      // once the copy lands the layers only breathe — one thing moves per beat
-      const landed = beat(p, BEATS.smash.copy)
-      breathe = landed * BREATH.amplitude
+      const sep = easeSeparate(explodeT)
+
+      // Two motions compose, exactly as they do in the reference film: the
+      // camera pushes in on the assembled sandwich, then retreats while the
+      // layers part. On screen the stack only grows ~1.3x even though the
+      // layers separate to ~2.3x — the retreat is what makes room for them.
+      const dolly = lerp(DOLLY.scaleFrom, isMobile ? DOLLY.scaleToMobile : DOLLY.scaleTo, d)
+      scaleTarget = dolly * lerp(EXPLODE_PULLBACK.from, EXPLODE_PULLBACK.to, sep)
+
+      // A slow turn that runs through the whole separation and keeps going as
+      // the copy lands. Never a snap, never a wobble.
+      spinTarget = SPIN.radians * easeOut(clamp01(p * 1.1))
+
       group.current.position.x = world.x
-      // The stack grows asymmetrically as it opens — the top bun travels +46%
-      // while the heel only travels -28% — so the exploded box's centre drifts
-      // upward. Compensate, or the crown clips off the top of the frame.
       dollyDrift = fit * DOLLY.driftY * d
     } else {
-      // The Stack: a technical drawing. Already exploded, no rotation, no dolly.
-      dollyTarget = 1
-      explodeT = 1
-      rotAmount = 0
+      // The Stack: a technical drawing. Already exploded, square to camera.
       group.current.position.set(world.x, world.y, 0)
     }
 
-    eased.current.dolly = damp(eased.current.dolly, dollyTarget, 6, dt)
+    eased.current.scale = damp(eased.current.scale, scaleTarget, 6, dt)
+    eased.current.spin = damp(eased.current.spin, spinTarget, 5, dt)
+
     // the stack view fits its *exploded* extent to the slot instead
-    const base = scene === 'stack' ? fit / EXPLODED_HEIGHT : fit * eased.current.dolly
+    const base = scene === 'stack' ? fit / EXPLODED_HEIGHT : fit * eased.current.scale
     group.current.scale.setScalar(base)
+    group.current.rotation.y = eased.current.spin
     // the exploded box is not centred on y = 0, so re-centre it inside the slot
     group.current.position.y =
       scene === 'stack'
@@ -125,41 +129,41 @@ export default function BurgerLayers({ scene }: Props) {
         : world.y + dollyDrift - clamp01(explodeT) * EXPLODED_CENTER * base
 
     let settled = true
+    const sinSpin = Math.sin(eased.current.spin)
 
     for (let i = 0; i < LAYERS.length; i++) {
       const l = LAYERS[i]
       const mesh = meshes.current[i]
       if (!mesh) continue
 
-      const t = easeHeavy(clamp01((explodeT - i * LAYER_STAGGER) / SPAN))
-      let targetY = lerp(l.restY, l.explodeY, t)
-      if (breathe > 0) {
-        const phase = (clock.current / BREATH.periodSec) * Math.PI * 2 + i * 0.7
-        targetY += Math.sin(phase) * breathe
-      }
-      const targetRot = l.rotZRad * t * rotAmount
+      // per-layer stagger: the crown leaves first, the heel last
+      const t = easeSeparate(clamp01((explodeT - i * LAYER_STAGGER) / SPAN))
+      const targetY = lerp(l.restY, l.explodeY, t)
 
       const ny = damp(eased.current.y[i], targetY, 5.5, dt)
-      const nr = damp(eased.current.rot[i], targetRot, 5.5, dt)
-      if (Math.abs(ny - targetY) > 1e-4 || Math.abs(nr - targetRot) > 1e-4) settled = false
+      if (Math.abs(ny - targetY) > 1e-4) settled = false
       eased.current.y[i] = ny
-      eased.current.rot[i] = nr
 
-      mesh.position.set(0, ny, l.z)
-      mesh.rotation.z = nr
+      // The z offsets exist for render order and dolly parallax. Left alone they
+      // would shear the column sideways once the group turns, so each layer is
+      // counter-translated along x by exactly what the rotation would displace
+      // it — the stack stays on one vertical axis at every angle. "Maintaining
+      // alignment" is the whole point of an exploded view.
+      mesh.position.set(-l.z * sinSpin, ny, l.z)
+      mesh.rotation.z = 0
     }
 
     // contact shadow softens and spreads as the stack lifts apart
     if (shadow.current) {
-      const t = clamp01(explodeT)
+      const t = easeSeparate(clamp01(explodeT))
       shadow.current.position.y = LAYERS[LAYERS.length - 1].restY - 0.14
-      shadow.current.scale.set(lerp(1, 1.5, t), lerp(1, 1.35, t), 1)
+      shadow.current.scale.set(lerp(1, 1.45, t), lerp(1, 1.3, t), 1)
       const mat = shadow.current.material as THREE.MeshBasicMaterial
-      mat.opacity = lerp(scene === 'stack' ? 0.28 : 0.62, 0.14, t)
+      mat.opacity = lerp(scene === 'stack' ? 0.28 : 0.62, 0.1, t)
     }
 
-    if (Math.abs(eased.current.dolly - dollyTarget) > 1e-4) settled = false
-    if (breathe > 0) settled = false
+    if (Math.abs(eased.current.scale - scaleTarget) > 1e-4) settled = false
+    if (Math.abs(eased.current.spin - spinTarget) > 1e-4) settled = false
     markBusy(`burger:${scene}`, !settled)
   })
 

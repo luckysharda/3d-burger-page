@@ -146,6 +146,8 @@ export type BurgerLayer = LayerSpec & {
   rotZRad: number
 }
 
+import { EXPLODE_GAIN } from './scroll-map'
+
 export const LAYERS: BurgerLayer[] = (() => {
   // walk top → bottom accumulating steps, then re-centre the whole stack on y = 0
   let cursorTop = 0
@@ -163,7 +165,7 @@ export const LAYERS: BurgerLayer[] = (() => {
       w: l.px.w / ASSEMBLED_PX,
       h: l.px.h / ASSEMBLED_PX,
       restY,
-      explodeY: restY + l.explodePct,
+      explodeY: restY + l.explodePct * EXPLODE_GAIN,
       rotZRad: (l.rotZ * Math.PI) / 180,
     }
   })

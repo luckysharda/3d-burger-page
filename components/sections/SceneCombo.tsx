@@ -71,14 +71,16 @@ export default function SceneCombo() {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            `radial-gradient(110% 80% at 22% 8%, color-mix(in srgb, var(--color-steel) 34%, transparent) 0%, color-mix(in srgb, var(--color-charcoal) 70%, transparent) 46%, var(--color-ink) 78%), repeating-linear-gradient(96deg, color-mix(in srgb, var(--color-bone) 2%, transparent) 0px, color-mix(in srgb, var(--color-bone) 2%, transparent) 1px, transparent 2px, transparent 5px)`,
+            'linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 55%, transparent), var(--color-ink)), url(/textures/steel.jpg)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
         }}
       />
 
       <div
         ref={slot}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[4vw] top-1/2 h-[46svh] w-[56vw] -translate-y-1/2 max-lg:left-[5vw] max-lg:top-[40%] max-lg:h-[30svh] max-lg:w-[90vw]"
+        className="pointer-events-none absolute left-[2vw] top-1/2 h-[62svh] w-[58vw] -translate-y-1/2 max-lg:left-[3vw] max-lg:top-[38%] max-lg:h-[38svh] max-lg:w-[94vw]"
       />
 
       <div className="shell pointer-events-none relative z-10 flex h-full items-center justify-end">
