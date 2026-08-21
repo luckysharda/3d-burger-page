@@ -61,7 +61,7 @@ export default function SceneShakes() {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(90% 70% at 62% 18%, rgba(96,74,62,0.42) 0%, rgba(24,20,20,0.82) 48%, rgba(11,11,12,1) 80%)',
+            `radial-gradient(90% 70% at 62% 18%, color-mix(in srgb, var(--color-walnut) 42%, transparent) 0%, color-mix(in srgb, var(--color-charcoal) 82%, transparent) 48%, var(--color-ink) 80%)`,
         }}
       />
 

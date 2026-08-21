@@ -26,7 +26,11 @@ import { useViewportUnits } from './useDomSync'
 
 const SPAN = 1 - (LAYERS.length - 1) * LAYER_STAGGER
 
-/** A cheap radial falloff, drawn once, used as the contact shadow under the stack. */
+/**
+ * A cheap radial falloff, drawn once, used as the contact shadow under the stack.
+ * Plain black at varying alpha — a shadow is an absence of light, not a palette
+ * colour, and a 2D canvas cannot read `var()` anyway.
+ */
 function useShadowTexture() {
   return useMemo(() => {
     const size = 256

@@ -93,14 +93,44 @@ image. `components/scene/StageMount.tsx` mounts the canvas on the first scroll
 intent, or on the next idle callback, whichever comes first. Scene 01 does not
 begin until 100vh, so the chunk has a full viewport of scrolling to arrive.
 
-Measured on the production build:
+---
+
+## Measured
+
+Lighthouse 12 against `next start`, and a scripted Puppeteer pass with
+`Emulation.setCPUThrottlingRate(4)`.
+
+| | Desktop | Mobile |
+|---|---|---|
+| Performance | **100** | **94** |
+| Accessibility | **96** | **96** |
+| Best practices | 100 | 96 |
+| SEO | 100 | 100 |
+| LCP | 0.6 s | 2.9 s |
+| CLS | **0** | **0** |
 
 | | |
 |---|---|
-| JS at the `load` event | **202 KB** (encoded) |
+| JS at the `load` event | **202 KB** encoded |
 | JS once the canvas has mounted | 433 KB |
-| CLS | **0** |
-| Console errors / 4xx | none |
+| Scene 01 scrubbed both directions @ 4× CPU throttle | **60 fps median, p95 frame 16.7 ms** |
+| Horizontal overflow at 320 / 390 / 768 / 1440 / 1920 / 2560 / 3440 | none |
+| Console errors, failed requests | none |
+
+Marquee verified running, speeding up with scroll velocity, and reversing
+direction on scroll-up. Under `prefers-reduced-motion` the page reports 0 pin
+spacers, no Lenis instance, and 0 of 11 headline mask-lines still clipped.
+
+### One known accessibility caveat
+
+`--bone-40` and `--ink-40` are the style guide's ramps for eyebrow numerals and
+legal text, and the orange pill CTA is specified as `--bone` on `--orange`. Those
+combinations sit at 3.5:1 and 2.6:1 — below WCAG AA for text that size. They are
+the supplied brand palette, so they were left as specified rather than silently
+redesigned. Everything the guide scopes as *body copy* was moved to `--bone-72`
+(11:1), which is where several labels had drifted out of scope. Raising the CTA
+to AA needs either dark text on orange or a materially darker orange; that is a
+brand decision, not a code one.
 
 drei was removed for the same reason: the only thing this app used from it was
 `useTexture`, and `components/scene/useTextures.ts` reimplements that in ~20

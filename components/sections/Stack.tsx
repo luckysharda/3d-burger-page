@@ -85,25 +85,25 @@ export default function Stack() {
         className="pointer-events-none absolute left-1/2 top-1/2 h-[92svh] w-[92svh] -translate-x-1/2 -translate-y-1/2"
         style={{
           background:
-            'radial-gradient(circle, var(--color-blush) 0%, rgba(246,227,220,0.45) 45%, rgba(247,241,235,0) 72%)',
+            `radial-gradient(circle, var(--color-blush) 0%, color-mix(in srgb, var(--color-blush) 45%, transparent) 45%, transparent 72%)`,
         }}
       />
 
       {/* props: fries and a shake bleeding in at the bottom edges, cropped */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[26svh] max-lg:hidden">
         <Image
-          src="/box/prop-fries.png"
+          src="/box/prop-fries.webp"
           alt=""
-          width={861}
-          height={627}
+          width={760}
+          height={554}
           className="absolute -bottom-14 -left-10 w-[22vw] max-w-[280px] opacity-30 max-md:w-[38vw]"
           sizes="22vw"
         />
         <Image
-          src="/box/prop-shake.png"
+          src="/box/prop-shake.webp"
           alt=""
-          width={525}
-          height={959}
+          width={620}
+          height={1133}
           className="absolute -bottom-16 -right-6 w-[13vw] max-w-[170px] opacity-30 max-md:w-[24vw]"
           sizes="13vw"
         />

@@ -41,7 +41,14 @@ const TINT = {
 
 const grey = (v: number) => new THREE.Color(v, v, v)
 
-/** Printed board: kraft ground plus the red brand lockup, on a canvas texture. */
+/**
+ * Printed board: kraft ground plus the red brand lockup, on a canvas texture.
+ *
+ * The literals below are the one sanctioned exception to the no-hardcoded-colour
+ * rule: CanvasRenderingContext2D cannot parse `var()`, and resolving tokens via
+ * getComputedStyle here would run before the stylesheet is applied. `#D91F2C` is
+ * `--color-red`; the kraft browns are packaging stock, not part of the palette.
+ */
 function usePrint(kind: 'lid' | 'front') {
   const tex = useRef<THREE.CanvasTexture | null>(null)
 
@@ -167,14 +174,25 @@ function Face({
   )
 }
 
+/**
+ * Plane size for a photo cutout: the width is a design decision, the height
+ * comes from the image itself. Hard-coding the ratio means it silently goes
+ * wrong the moment an asset is re-exported at a different size.
+ */
+function planeSize(tex: THREE.Texture | undefined, width: number): [number, number] {
+  const img = tex?.image as { width?: number; height?: number } | undefined
+  const ratio = img?.width && img?.height ? img.height / img.width : 1
+  return [width, width * ratio]
+}
+
 type Props = { scene: Extract<SceneId, 'combo' | 'shakes'> }
 
 export default function ComboBox({ scene }: Props) {
   const kraft = useTexture('/textures/kraft.jpg')
   const food = useTextures([
     '/hero/burger-stack.webp',
-    '/box/prop-fries.png',
-    '/box/prop-shake.png',
+    '/box/prop-fries.webp',
+    '/box/prop-shake.webp',
   ])
   const lidPrint = usePrint('lid')
   const frontPrint = usePrint('front')
@@ -343,15 +361,15 @@ export default function ComboBox({ scene }: Props) {
       {/* --- contents: photographic, camera-facing -------------------------- */}
       <group ref={contents}>
         <mesh position={[-0.46, 0.06, -0.04]} renderOrder={3}>
-          <planeGeometry args={[0.72, 0.72 * (1106 / 890)]} />
+          <planeGeometry args={planeSize(food[0], 0.72)} />
           <meshBasicMaterial map={food[0]} transparent toneMapped={false} depthWrite={false} />
         </mesh>
         <mesh position={[0.63, 0.16, -0.12]} renderOrder={2}>
-          <planeGeometry args={[0.38, 0.38 * (959 / 525)]} />
+          <planeGeometry args={planeSize(food[2], 0.38)} />
           <meshBasicMaterial map={food[2]} transparent toneMapped={false} depthWrite={false} />
         </mesh>
         <mesh position={[0.17, -0.12, 0.08]} renderOrder={4}>
-          <planeGeometry args={[0.58, 0.58 * (627 / 861)]} />
+          <planeGeometry args={planeSize(food[1], 0.58)} />
           <meshBasicMaterial map={food[1]} transparent toneMapped={false} depthWrite={false} />
         </mesh>
       </group>
@@ -388,9 +406,6 @@ export default function ComboBox({ scene }: Props) {
   )
 }
 
-preloadTextures([
-  '/textures/kraft.jpg',
-  '/hero/burger-stack.webp',
-  '/box/prop-fries.png',
-  '/box/prop-shake.png',
-])
+// Deliberately NOT preloaded. Scene 03 is ~450vh down the page; fetching its
+// textures alongside the burger layers only competes with the hero image for
+// bandwidth. Suspense loads them when the scene first mounts.

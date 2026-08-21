@@ -25,16 +25,20 @@ function RenderPump() {
   return null
 }
 
+/**
+ * Each in-range scene renders itself, rather than one winner being picked from
+ * the active set. Two scenes can legitimately overlap at a section boundary,
+ * and each draws into its own published slot — the off-screen one simply lands
+ * outside the frustum. Picking a winner meant whichever lost went blank.
+ */
 function Scenes() {
   const active = useActiveScenes()
-  const burger = active.includes('smash') || active.includes('stack')
-  const box = active.includes('combo') || active.includes('shakes')
   return (
     <>
-      {burger && (
-        <BurgerLayers scene={active.includes('stack') ? 'stack' : 'smash'} />
-      )}
-      {box && <ComboBox scene={active.includes('shakes') ? 'shakes' : 'combo'} />}
+      {active.includes('smash') && <BurgerLayers scene="smash" />}
+      {active.includes('stack') && <BurgerLayers scene="stack" />}
+      {active.includes('combo') && <ComboBox scene="combo" />}
+      {active.includes('shakes') && <ComboBox scene="shakes" />}
     </>
   )
 }

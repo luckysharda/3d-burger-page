@@ -25,6 +25,13 @@
 
 @layer base {
   :root {
+    /* Scene surfaces: the brushed counter under the combo box and the warm board
+       under the shakes box. Declared here rather than in @theme because nothing
+       references them through a Tailwind utility, and v4 prunes theme variables
+       that no utility uses. Same reason the ramps below live here. */
+    --color-steel: #78746e;
+    --color-walnut: #604a3e;
+
     /* derived opacity ramps — style guide §2 */
     --rule: color-mix(in srgb, var(--color-ink) 12%, transparent);
     --rule-dk: color-mix(in srgb, var(--color-bone) 14%, transparent);

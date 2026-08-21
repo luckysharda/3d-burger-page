@@ -40,15 +40,16 @@ export function useSceneTrigger(opts: {
         sceneSlot(id).current = { x: r.left, y: r.top, w: r.width, h: r.height }
       }
 
-      if (prefersReducedMotion()) {
-        sceneProgress(id).current = 1
-        // Only one scene may own the canvas at a time. `top bottom`/`bottom top`
-        // spans two viewports, so adjacent sections co-activate and the shared
-        // canvas picks the wrong one — the box scene would go missing entirely.
-        const st = ScrollTrigger.create({
-          trigger: el,
-          start: 'top center',
-          end: 'bottom center',
+      // Mounting is deliberately NOT driven by the pinned trigger's isActive.
+      // ScrollTrigger reports inactive at exactly its start pixel, so landing
+      // there — a deep link, a programmatic scroll — left the canvas blank until
+      // the next scroll event. This trigger covers the whole section generously;
+      // scenes render independently, so overlapping ranges are harmless.
+      const mount = (target: Element) =>
+        ScrollTrigger.create({
+          trigger: target,
+          start: 'top bottom',
+          end: 'bottom top',
           onToggle: (self) => {
             setSceneActive(id, self.isActive)
             publishSlot()
@@ -58,7 +59,15 @@ export function useSceneTrigger(opts: {
             publishSlot()
             invalidateStage()
           },
+          onRefresh: (self) => {
+            setSceneActive(id, self.isActive)
+            publishSlot()
+          },
         })
+
+      if (prefersReducedMotion()) {
+        sceneProgress(id).current = 1
+        const st = mount(el)
         cb.current?.(1)
         return () => st.kill()
       }
@@ -80,11 +89,6 @@ export function useSceneTrigger(opts: {
         anticipatePin: 1,
         scrub: SCRUB,
         invalidateOnRefresh: true,
-        onToggle: (self) => {
-          setSceneActive(id, self.isActive)
-          publishSlot()
-          invalidateStage()
-        },
         onUpdate: (self) => {
           sceneProgress(id).current = self.progress
           publishSlot()
@@ -94,7 +98,14 @@ export function useSceneTrigger(opts: {
         onRefresh: publishSlot,
       })
 
-      return () => st.kill()
+      // the pin creates a .pin-spacer around the section; that spacer is what
+      // actually moves through the document, so it is the honest mount trigger
+      const mountST = mount(el.parentElement ?? el)
+
+      return () => {
+        st.kill()
+        mountST.kill()
+      }
     },
     { scope: section, dependencies: [id] },
   )

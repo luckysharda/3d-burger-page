@@ -71,7 +71,7 @@ export default function SceneCombo() {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(110% 80% at 22% 8%, rgba(120,116,110,0.34) 0%, rgba(28,28,30,0.7) 46%, rgba(11,11,12,1) 78%), repeating-linear-gradient(96deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 1px, rgba(0,0,0,0) 2px, rgba(0,0,0,0) 5px)',
+            `radial-gradient(110% 80% at 22% 8%, color-mix(in srgb, var(--color-steel) 34%, transparent) 0%, color-mix(in srgb, var(--color-charcoal) 70%, transparent) 46%, var(--color-ink) 78%), repeating-linear-gradient(96deg, color-mix(in srgb, var(--color-bone) 2%, transparent) 0px, color-mix(in srgb, var(--color-bone) 2%, transparent) 1px, transparent 2px, transparent 5px)`,
         }}
       />
 
@@ -106,7 +106,7 @@ export default function SceneCombo() {
         className="pointer-events-none absolute inset-0 origin-bottom-right opacity-0"
         style={{
           backgroundImage:
-            'radial-gradient(90% 70% at 62% 18%, rgba(96,74,62,0.42) 0%, rgba(24,20,20,0.82) 48%, rgba(11,11,12,1) 80%)',
+            `radial-gradient(90% 70% at 62% 18%, color-mix(in srgb, var(--color-walnut) 42%, transparent) 0%, color-mix(in srgb, var(--color-charcoal) 82%, transparent) 48%, var(--color-ink) 80%)`,
         }}
       />
     </section>

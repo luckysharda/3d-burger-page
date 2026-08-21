@@ -64,7 +64,7 @@ export default function Footer() {
           >
             <BadgeMark />
           </div>
-          <span className="label text-[var(--bone-40)]">All Star Burgers · Est. 2026</span>
+          <span className="label text-[var(--bone-72)]">All Star Burgers · Est. 2026</span>
         </div>
 
         {/* ---- three columns ---------------------------------------------- */}
@@ -87,7 +87,7 @@ export default function Footer() {
                   </address>
                   <ul className="mt-3 flex flex-col gap-1">
                     {loc.hours.map((h) => (
-                      <li key={h} className="label text-[var(--bone-40)]">
+                      <li key={h} className="label text-[var(--bone-72)]">
                         {h}
                       </li>
                     ))}

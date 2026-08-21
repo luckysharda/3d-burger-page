@@ -145,7 +145,7 @@ export default function Hero() {
                   utility force-uppercases and this line reads as a sentence. */}
               <p
                 data-hero-fade
-                className="mt-7 text-[length:var(--t-label)] leading-[1.4] tracking-[0.06em] text-[color:var(--bone-40)] sm:mt-9"
+                className="mt-7 text-[length:var(--t-label)] leading-[1.4] tracking-[0.06em] text-[color:var(--bone-72)] sm:mt-9"
               >
                 Open till 2am. Every night.
               </p>

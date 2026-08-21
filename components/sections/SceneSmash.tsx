@@ -95,7 +95,7 @@ export default function SceneSmash() {
         className="pointer-events-none absolute left-[30%] top-1/2 h-[54svh] w-[54svh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-30 blur-[60px] max-lg:left-1/2 max-lg:top-[38%]"
         style={{
           background:
-            'radial-gradient(circle, rgba(240,117,31,0.20) 0%, rgba(217,110,40,0.09) 42%, rgba(11,11,12,0) 70%)',
+            `radial-gradient(circle, color-mix(in srgb, var(--color-orange) 20%, transparent) 0%, color-mix(in srgb, var(--color-orange-deep) 9%, transparent) 42%, transparent 70%)`,
         }}
       />
 
