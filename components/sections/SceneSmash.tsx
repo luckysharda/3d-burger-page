@@ -103,7 +103,7 @@ export default function SceneSmash() {
       <div
         ref={slot}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[6vw] top-1/2 h-[25svh] w-[46vw] -translate-y-1/2 max-lg:left-[10vw] max-lg:top-[38%] max-lg:h-[17svh] max-lg:w-[86vw]"
+        className="pointer-events-none absolute left-[6vw] top-1/2 h-[32svh] w-[46vw] -translate-y-1/2 max-lg:left-[10vw] max-lg:top-[38%] max-lg:h-[21svh] max-lg:w-[86vw]"
       />
 
       <div className="shell pointer-events-none relative z-10 flex h-full items-center">
