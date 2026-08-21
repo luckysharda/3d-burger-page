@@ -20,12 +20,12 @@ const body = Inter({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://all-star-burgers.example'),
-  title: 'All Star Burgers — Built Like An All-Star',
+  metadataBase: new URL('https://chaisto.example'),
+  title: 'Chaisto — Made Fresh. Made Bold.',
   description:
     'Smashed on the flattop, stacked to order, out the window in six minutes. Burgers, loaded fries and overtime shakes. Open till 2am, every night.',
   openGraph: {
-    title: 'All Star Burgers — Built Like An All-Star',
+    title: 'Chaisto — Made Fresh. Made Bold.',
     description: 'Smashed on the flattop, stacked to order, out the window in six minutes.',
     images: ['/hero/hero-burger.jpg'],
     type: 'website',

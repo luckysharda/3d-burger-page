@@ -9,7 +9,7 @@ type Props = {
 }
 
 /**
- *  ▬▬▬  ALL STAR BURGERS      (dash)
+ *  ▬▬▬  CHAISTO      (dash)
  *  01 ─────────────────       (numeral + drawn rule)
  */
 export default function Eyebrow({ dash, numeral, children, tone = 'light', className = '' }: Props) {

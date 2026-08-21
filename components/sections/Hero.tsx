@@ -115,7 +115,7 @@ export default function Hero() {
             <div className="lg:col-span-6">
               <div data-hero-fade>
                 <Eyebrow dash tone="light">
-                  ALL STAR BURGERS
+                  CHAISTO
                 </Eyebrow>
               </div>
 

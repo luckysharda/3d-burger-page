@@ -1,5 +1,5 @@
 """
-gen_box_lid.py — flat printed panels for the ALL STAR BURGERS takeaway clamshell.
+gen_box_lid.py — flat printed panels for the CHAISTO takeaway clamshell.
 
 Outputs (all opaque RGB, drawn dead flat — no perspective, no shadow, no mockup):
   public/box/lid.png        1400 x 950  near-black board, centred lockup
@@ -244,27 +244,11 @@ def make_lid():
     # ---- seal
     draw_seal(d, CX * SS, SEAL_CY * SS, SEAL_R * SS)
 
-    # ---- line 1: ALL <star> STAR
-    trk1 = 0.02 * f_disp.size
-    star_R = CAP * SS * 0.58
-    gap = CAP * SS * 0.27
-    w_all  = tracked_w("ALL", f_disp, trk1)
-    w_star = star_R * 1.902
-    w_sta  = tracked_w("STAR", f_disp, trk1)
-    w1 = w_all + gap + w_star + gap + w_sta
-
-    x = CX * SS - w1 / 2.0
-    draw_tracked(d, x, L1_TOP * SS, "ALL", f_disp, BONE + (255,), trk1)
-    x += w_all + gap
-    draw_star_glyph(d, x + w_star / 2.0, L1_TOP * SS + CAP * SS * 0.545, star_R, RED + (255,))
-    x += w_star + gap
-    draw_tracked(d, x, L1_TOP * SS, "STAR", f_disp, BONE + (255,), trk1)
-
-    # ---- line 2: BURGERS, tracked out to sit flush with line 1
-    nat = tracked_w("BURGERS", f_disp, 0.0)
-    trk2 = min((w1 - nat) / 6.0, 0.30 * f_disp.size)
-    w2 = tracked_w("BURGERS", f_disp, trk2)
-    draw_tracked(d, CX * SS - w2 / 2.0, L2_TOP * SS, "BURGERS", f_disp, BONE + (255,), trk2)
+    # ---- the wordmark: one word, set large, star riding in the seal above
+    f_word = font_for_cap(DISPLAY, 108 * SS)
+    trk1 = 0.06 * f_word.size
+    w1 = tracked_w("CHAISTO", f_word, trk1)
+    draw_tracked(d, CX * SS - w1 / 2.0, (L1_TOP + 18) * SS, "CHAISTO", f_word, BONE + (255,), trk1)
 
     # ---- thin red rule
     th = max(1, int(round(4 * SS)))
@@ -299,7 +283,7 @@ def make_side():
     # strap out to force a flush right edge would read as stretched, not designed.
     x0 = (seal_cx + SEAL_R + 80) * SS
     x1 = (W - 60) * SS
-    parts = [("t", "ALL"), ("s", None), ("t", "STAR"), ("d", None), ("t", "BURGERS")]
+    parts = [("t", "CHAISTO"), ("s", None), ("t", "CAFE")]
 
     def measure(c):
         f = font_for_cap(DISPLAY, c * SS)

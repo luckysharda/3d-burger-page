@@ -10,7 +10,7 @@ import { preloadTextures, useTextures } from './useTextures'
 import { useViewportUnits } from './useDomSync'
 
 /**
- * The All Star combo box.
+ * The Chaisto combo box.
  *
  * Scene 03 packs it: the lid swings back off an empty tray, then the burger,
  * the fries, the cold coffee and two sauce cups drop in one after another —

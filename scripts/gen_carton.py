@@ -1,8 +1,8 @@
 """
-gen_carton.py — the ALL STAR BURGERS red fry carton, as two flat texture
+gen_carton.py — the CHAISTO red fry carton, as two flat texture
 panels for the small 3D carton prop.
 
-  public/box/carton-front.png  700 x 620  trapezoid, seal + BURGERS
+  public/box/carton-front.png  700 x 620  trapezoid, seal + CHAISTO
   public/box/carton-side.png   420 x 620  trapezoid, plain
 
 No perspective, no shadows — these are printed panels, not renders. Everything
@@ -142,7 +142,7 @@ def front_print(w, h):
     d.polygon(star_points(cx, cy, 58 * S, 58 * S * 0.382), fill=255)
 
     # BURGERS — small tracked caps, letterspaced by hand (PIL has no tracking)
-    word = "BURGERS"
+    word = "CHAISTO"
     size = 49 * S
     track = 5.0 * S
     f = display_font(size)

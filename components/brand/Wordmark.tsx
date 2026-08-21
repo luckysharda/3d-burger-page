@@ -1,7 +1,7 @@
 type Props = { className?: string }
 
 /**
- * "ALL STAR BURGERS" as a block wordmark.
+ * "CHAISTO" as a block wordmark.
  *
  * Set live in the display face (Anton) rather than an outlined path so it needs
  * no extra font file and stays crisp at every size. `textLength` +
@@ -15,17 +15,17 @@ type Props = { className?: string }
 export default function Wordmark({ className = '' }: Props) {
   return (
     <svg
-      viewBox="0 0 364 32"
+      viewBox="0 0 200 32"
       role="img"
       className={className}
       preserveAspectRatio="xMinYMid meet"
       focusable="false"
     >
-      <title>All Star Burgers</title>
+      <title>Chaisto</title>
       <text
         x="0"
         y="30"
-        textLength="360"
+        textLength="196"
         lengthAdjust="spacingAndGlyphs"
         fill="currentColor"
         style={{
@@ -35,7 +35,7 @@ export default function Wordmark({ className = '' }: Props) {
           letterSpacing: '0.08em',
         }}
       >
-        ALL STAR BURGERS
+        CHAISTO
       </text>
     </svg>
   )

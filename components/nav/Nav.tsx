@@ -116,7 +116,7 @@ export default function Nav() {
             squeeze at 320px scales it down instead of pushing the pill out. */}
         <a
           href={`#${SECTION_ID.hero}`}
-          aria-label="All Star Burgers — back to top"
+          aria-label="Chaisto — back to top"
           className="flex min-h-11 min-w-0 items-center gap-2 text-ink sm:gap-2.5 md:gap-3"
         >
           <BadgeMark

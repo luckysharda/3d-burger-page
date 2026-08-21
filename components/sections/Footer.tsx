@@ -39,7 +39,7 @@ const LINKS: FooterLink[] = [
   { label: 'TikTok', href: '#' },
   { label: 'YouTube', href: '#' },
   { label: '(555) 018-2244', href: 'tel:+15550182244' },
-  { label: 'orders@allstarburgers.example', href: 'mailto:orders@allstarburgers.example' },
+  { label: 'orders@chaisto.example', href: 'mailto:orders@chaisto.example' },
 ]
 
 /** Column heading: eyebrow scale, body face (base h2 would otherwise pull Anton). */
@@ -64,7 +64,7 @@ export default function Footer() {
           >
             <BadgeMark />
           </div>
-          <span className="label text-[var(--bone-72)]">All Star Burgers · Est. 2026</span>
+          <span className="label text-[var(--bone-72)]">Chaisto · Est. 2026</span>
         </div>
 
         {/* ---- three columns ---------------------------------------------- */}
@@ -152,7 +152,7 @@ export default function Footer() {
           style={{ marginTop: 'clamp(48px,7vw,88px)' }}
         >
           <p className="micro text-[var(--bone-40)]">
-            © 2026 All Star Burgers · All rights reserved · Privacy · Accessibility
+            © 2026 Chaisto · All rights reserved · Privacy · Accessibility
           </p>
           <p className="text-[length:var(--t-micro)] leading-[1.4] tracking-[0.02em] text-[var(--bone-40)] sm:shrink-0 sm:text-right">
             A fictional brand, built as a demo.
