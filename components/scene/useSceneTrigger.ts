@@ -23,10 +23,20 @@ export function useSceneTrigger(opts: {
   section: RefObject<HTMLElement | null>
   slot: RefObject<HTMLElement | null>
   onUpdate?: (p: number) => void
+  /**
+   * Fires when the PIN range is entered/left (not the generous mount range).
+   * Needed by content that must escape the section: GSAP's pin leaves a
+   * transform on the section, which makes it a stacking context, so anything
+   * inside paints below the fixed WebGL canvas no matter its z-index. Such
+   * content portals to <body> and uses this signal to know when to exist.
+   */
+  onPinToggle?: (active: boolean) => void
 }) {
   const { id, section, slot } = opts
   const cb = useRef(opts.onUpdate)
   cb.current = opts.onUpdate
+  const pinCb = useRef(opts.onPinToggle)
+  pinCb.current = opts.onPinToggle
 
   useGSAP(
     () => {
@@ -89,13 +99,17 @@ export function useSceneTrigger(opts: {
         anticipatePin: 1,
         scrub: SCRUB,
         invalidateOnRefresh: true,
+        onToggle: (self) => pinCb.current?.(self.isActive),
+        onRefresh: (self) => {
+          publishSlot()
+          pinCb.current?.(self.isActive)
+        },
         onUpdate: (self) => {
           sceneProgress(id).current = self.progress
           publishSlot()
           cb.current?.(self.progress)
           invalidateStage()
         },
-        onRefresh: publishSlot,
       })
 
       // the pin creates a .pin-spacer around the section; that spacer is what

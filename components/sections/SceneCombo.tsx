@@ -2,7 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import DisplayHeading from '@/components/ui/DisplayHeading'
 import Eyebrow from '@/components/ui/Eyebrow'
 import SequenceCanvas, { type SequenceHandle } from '@/components/scene/SequenceCanvas'
@@ -38,7 +39,11 @@ export default function SceneCombo() {
   const coffeeEl = useRef<HTMLImageElement>(null)
   const seq = useRef<SequenceHandle>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
+  const trioWrap = useRef<HTMLDivElement>(null)
+  const [mounted, setMounted] = useState(false)
   const reduced = useReducedMotion()
+
+  useEffect(() => setMounted(true), [])
 
   useGSAP(
     () => {
@@ -66,6 +71,10 @@ export default function SceneCombo() {
     id: 'combo',
     section,
     slot,
+    // the trio lives in a body portal (see below); it only exists during the pin
+    onPinToggle: (active) => {
+      if (trioWrap.current) trioWrap.current.style.display = active ? 'block' : 'none'
+    },
     onUpdate: (p) => {
       tl.current?.progress(beat(p, BEATS.combo.copy))
 
@@ -125,37 +134,50 @@ export default function SceneCombo() {
         className="pointer-events-none absolute left-[2vw] top-1/2 h-[62svh] w-[58vw] -translate-y-1/2 max-lg:left-[3vw] max-lg:top-[42%] max-lg:h-[36svh] max-lg:w-[94vw]"
       />
 
-      {/* the assembling trio, DOM-side, above the box */}
-      {!reduced && (
-        <div
-          ref={trio}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-[6vw] top-[6svh] z-[5] flex h-[44svh] items-end gap-[2vw] max-lg:left-1/2 max-lg:h-[30svh] max-lg:-translate-x-1/2 short-land:h-[34svh] short-land:top-[4svh]"
-        >
-          <img
-            ref={friesEl}
-            src="/box/prop-fries.webp"
-            alt=""
-            className="h-[52%] w-auto opacity-0"
-          />
-          <div className="h-full" style={{ aspectRatio: SEQ.aspect }}>
-            <SequenceCanvas
-              ref={seq}
-              storeKey="burger"
-              frames={SEQ.frames}
-              src={seqSrc}
-              initial={1}
-              className="h-full w-full"
-            />
-          </div>
-          <img
-            ref={coffeeEl}
-            src="/box/iced-coffee.png"
-            alt=""
-            className="h-[62%] w-auto opacity-0"
-          />
-        </div>
-      )}
+      {/* The assembling trio portals to <body>: the pinned section carries a
+          transform, making it a stacking context whose entire contents paint
+          below the fixed WebGL canvas — no z-index inside can win. From the
+          body, z-[5] sits above the canvas (z-[1]) and below the nav. It only
+          exists while this scene's pin is active (see onPinToggle). */}
+      {!reduced &&
+        mounted &&
+        createPortal(
+          <div
+            ref={trioWrap}
+            aria-hidden="true"
+            style={{ display: 'none' }}
+            className="pointer-events-none fixed inset-0 z-[5]"
+          >
+            <div
+              ref={trio}
+              className="absolute left-[6vw] top-[6svh] flex h-[44svh] items-end gap-[2vw] max-lg:left-1/2 max-lg:h-[30svh] max-lg:-translate-x-1/2 short-land:top-[4svh] short-land:h-[34svh]"
+            >
+              <img
+                ref={friesEl}
+                src="/box/prop-fries.webp"
+                alt=""
+                className="h-[52%] w-auto opacity-0"
+              />
+              <div className="h-full" style={{ aspectRatio: SEQ.aspect }}>
+                <SequenceCanvas
+                  ref={seq}
+                  storeKey="burger"
+                  frames={SEQ.frames}
+                  src={seqSrc}
+                  initial={1}
+                  className="h-full w-full"
+                />
+              </div>
+              <img
+                ref={coffeeEl}
+                src="/box/iced-coffee.png"
+                alt=""
+                className="h-[62%] w-auto opacity-0"
+              />
+            </div>
+          </div>,
+          document.body,
+        )}
 
       <div className="shell pointer-events-none relative z-10 flex h-full items-center justify-end">
         <div
