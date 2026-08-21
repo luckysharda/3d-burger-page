@@ -71,7 +71,9 @@ def resolve(prem, size):
     a = np.clip(p[..., 3:4], 0.0, 1.0)
     rgb = np.where(a > 1e-4, p[..., :3] / np.maximum(a, 1e-4), 0.0)
     out = np.concatenate([np.clip(rgb, 0, 1), a], -1)
-    return Image.fromarray((out * 255.0 + 0.5).astype(np.uint8), "RGBA")
+    q = (out * 255.0 + 0.5).astype(np.uint8)
+    q[..., :3][q[..., 3] == 0] = 0          # keep fully clear pixels colourless
+    return Image.fromarray(q, "RGBA")
 
 def ramp(x, a, b):
     """smoothstep from 0 at a to 1 at b."""
@@ -223,9 +225,9 @@ def iced_coffee():
 
     # ---- 3. syrup drizzle down the inside of the wall --------------------
     dz = mask_img(WS, HS); d = ImageDraw.Draw(dz)
-    for u0, y0, ln, wd in [(-0.88, 486, 300, 9), (-0.70, 500, 190, 7),
-                           ( 0.66, 492, 230, 8), ( 0.86, 480, 330, 10),
-                           (-0.52, 508, 110, 6), ( 0.50, 500, 130, 6)]:
+    for u0, y0, ln, wd in [(-0.90, 494, 320, 13), (-0.72, 506, 190, 10),
+                           ( 0.70, 498, 240, 11), ( 0.90, 488, 350, 14),
+                           ( 0.52, 512, 120,  8)]:
         pts, ph = [], random.uniform(0, 6.28)
         n = 34
         for i in range(n + 1):
@@ -236,7 +238,7 @@ def iced_coffee():
         d.line(pts, fill=255, width=int(wd * S), joint="curve")
         d.ellipse([pts[-1][0] - wd * 0.62 * S, pts[-1][1] - wd * 0.4 * S,
                    pts[-1][0] + wd * 0.62 * S, pts[-1][1] + wd * 0.85 * S], fill=255)
-    dz_a = arr(blur(dz, 2.6)) * liquid * (0.26 + 0.30 * (1.0 - ramp(t, 0.10, 0.55)))
+    dz_a = arr(blur(dz, 3.4)) * liquid * (0.24 + 0.26 * (1.0 - ramp(t, 0.10, 0.60)))
     over(canvas, np.broadcast_to(c((58, 28, 11)), (HS, WS, 3)).copy(), dz_a)
 
     # ---- 4. straw (built now, composited around the lid) -----------------
@@ -294,8 +296,9 @@ def iced_coffee():
         return (16.0 + 50.0 * np.sqrt(np.clip(1.0 - ((px - cx) / CA) ** 2, 0, 1))
                 + 24.0 * np.clip((CYB - py) / CB, 0, 1))
 
+    cyw = CYB + 11.0 * np.sin(bx * 0.049) + 6.0 * np.sin(bx * 0.019 + 1.1)
     q = ((bx - cx) / CA) ** 2 + np.clip((by - CYB) / CB, -1.0, 0.0) ** 2
-    hgt = np.maximum(hgt, np.where((q <= 1.0) & (by <= CYB), core_at(bx, by), VOID))
+    hgt = np.maximum(hgt, np.where((q <= 1.0) & (by <= cyw), core_at(bx, by), VOID))
 
     # two out-of-phase helices of lobes scalloping the surface
     for N, phase, ringk, rk, rise in ((64, 0.9, 158.0, 52.0, 282.0),
@@ -343,8 +346,11 @@ def iced_coffee():
     cl[BY0 * S:BY1 * S, BX0 * S:BX1 * S] = cream_rgb
     ca[BY0 * S:BY1 * S, BX0 * S:BX1 * S] = cream_a_local
     ca *= np.clip(np.maximum(inner_m, np.where(yf < Y_FLBOT, dome_m, 0.0)), 0, 1)
+    csh = arr(blur(Image.fromarray((ca * 255).astype(np.uint8), "L"), 7.0))
+    csh = np.clip(csh - ca, 0, 1) * liquid * 0.55
+    over(canvas, np.broadcast_to(c((74, 44, 22)), (HS, WS, 3)).copy(), csh)
     over(canvas, cl, ca)
-    del cl, hgt, hs, gx, gy, nx, ny, nz2, cream_rgb, bx, by
+    del cl, hgt, hs, gx, gy, nx, ny, nz2, cream_rgb, bx, by, csh
 
     # ---- 6. clear wall: film, refraction edge, specular streaks ----------
     wa = np.zeros((HS, WS), np.float32)
@@ -384,6 +390,9 @@ def iced_coffee():
     da += dome_m * 0.16 * np.exp(-(((xf - 248) / 10.0) ** 2 + ((yf - 248) / 36.0) ** 2))
     da += dome_m * 0.12 * np.exp(-(((xf - 396) / 13.0) ** 2 + ((yf - 240) / 30.0) ** 2))
     over(canvas, np.broadcast_to(c(BONE), (HS, WS, 3)).copy(), np.clip(da, 0, 0.9))
+    edge = arr(Image.fromarray((erode_ring(dome_m, 1.7) * 255).astype(np.uint8), "L")
+               .filter(ImageFilter.GaussianBlur(0.7 * S)))
+    over(canvas, np.broadcast_to(c((36, 36, 40)), (HS, WS, 3)).copy(), edge * 0.24 * dome_m)
 
     # ---- 9. straw, outside the lid ---------------------------------------
     over(canvas, straw_rgb, straw_m * (1.0 - split))
@@ -399,9 +408,9 @@ def sauce_cup():
     W, H = 420, 300
     WS, HS = W * S, H * S
     cx = 210.0
-    CY, RX, RY = 108.0, 166.0, 52.0        # rim ellipse
-    Y_BASE, RX_B, RY_B = 240.0, 124.0, 30.0
-    RIMW = 17.0
+    CY, RX, RY = 100.0, 158.0, 50.0        # rim ellipse
+    Y_BASE, RX_B, RY_B = 230.0, 133.0, 27.0
+    RIMW = 19.0
 
     def P(x, y):
         return (x * S, y * S)
@@ -409,7 +418,7 @@ def sauce_cup():
     def hw_of(y):
         t = np.clip((y - CY) / (Y_BASE - CY), 0.0, 1.0)
         w = RX + (RX_B - RX) * (t ** 1.06)
-        return w + 7.0 * np.exp(-((y - CY - 3.0) / 8.0) ** 2)      # rolled lip
+        return w - 3.0 * ramp(y, CY, CY + 16.0) * (1.0 - ramp(y, CY + 16.0, CY + 34.0))
 
     bm = mask_img(WS, HS); d = ImageDraw.Draw(bm)
     L, R, N = [], [], 220
@@ -422,10 +431,14 @@ def sauce_cup():
     d.ellipse([P(cx - RX_B, Y_BASE - RY_B), P(cx + RX_B, Y_BASE + RY_B)], fill=255)
     body_m = arr(bm)
 
-    SCX, SCY, SRX, SRY = cx, CY + 6.0, RX - RIMW, RY - RIMW * 0.66
+    SCX, SCY, SRX, SRY = cx, CY + 6.0, RX - RIMW, RY - RIMW * 0.62
     sm = mask_img(WS, HS); d = ImageDraw.Draw(sm)
     d.ellipse([P(SCX - SRX, SCY - SRY), P(SCX + SRX, SCY + SRY)], fill=255)
     sauce_m = arr(sm)
+
+    rem = mask_img(WS, HS); d = ImageDraw.Draw(rem)
+    d.ellipse([P(cx - RX, CY - RY), P(cx + RX, CY + RY)], fill=255)
+    rim_e = arr(rem)
 
     yy, xx = np.mgrid[0:HS, 0:WS].astype(np.float32)
     xf = xx / S; yf = yy / S
@@ -444,42 +457,48 @@ def sauce_cup():
     shade += 0.42 * np.exp(-((u + 0.52) / 0.16) ** 2) * (0.35 + 0.65 * ramp(vt, 0.05, 0.5))
     shade += 0.34 * np.exp(-((u - 0.80) / 0.07) ** 2)
     shade -= 0.30 * np.exp(-((yf - CY - 20.0) / 7.0) ** 2)          # shadow under the lip
-    shade += 0.55 * np.exp(-((yf - (Y_BASE + RY_B - 5)) / 4.5) ** 2) * (1 - np.abs(u) ** 2)
-    flute = 0.05 * np.cos(np.arcsin(np.clip(u, -0.999, 0.999)) * 8.0) * ndl
+    shade += 0.70 * np.exp(-((yf - (Y_BASE + RY_B - 4)) / 4.0) ** 2) * (1 - np.abs(u) ** 2)
+    shade += 0.34 * np.exp(-((np.abs(u) - 0.97) / 0.028) ** 2) * ramp(yf, CY + 12, CY + 40)
+    flute = 0.085 * np.cos(np.arcsin(np.clip(u, -0.999, 0.999)) * 9.0) * ndl
     base = np.clip(c(CHAR)[None, None, :] * (shade + flute)[..., None], 0, 1)
     over(canvas, base, body_m)
 
+    # rim top face: the annulus reads a step lighter than the outside wall
+    ang = np.arctan2((yf - CY) / RY, (xf - cx) / RX)
+    ulw = np.clip(-(0.58 * np.cos(ang) + 0.81 * np.sin(ang)), 0, 1) ** 1.25
+    annulus = np.clip(rim_e - sauce_m, 0, 1)
+    face = np.clip(c(CHAR)[None, None, :] * (1.02 + 0.85 * ulw + 0.25 * ndl)[..., None], 0, 1)
+    over(canvas, face, annulus * 0.96)
+
     # ---- red sauce -------------------------------------------------------
     rd = np.sqrt(((xf - SCX) / SRX) ** 2 + ((yf - SCY) / SRY) ** 2)
-    tone = 0.90 + 0.26 * (1.0 - ramp(rd, 0.10, 0.98)) - 0.30 * ramp(rd, 0.72, 1.02)
-    tone += 0.05 * np.cos(rd * 6.0 + xf * 0.03) * (1 - ramp(rd, 0.5, 1.0))
+    tone = 0.99 - 0.30 * ramp(rd, 0.34, 1.00)
+    tone += 0.035 * ((yf - SCY) / SRY)                       # near edge catches more light
+    tone += 0.025 * np.cos(rd * 5.0 + xf * 0.02)
     sauce = np.clip(c(RED)[None, None, :] * tone[..., None], 0, 1)
-    sauce = np.clip(sauce + 0.05 * (1 - ramp(rd, 0.0, 0.7))[..., None], 0, 1)
     over(canvas, sauce, sauce_m)
 
     # occlusion crescent: the near rim shadowing the far edge of the pool
     upper = np.clip(-(yf - SCY) / SRY, 0, 1)
-    cres = sauce_m * ramp(rd, 0.46, 1.0) * (upper ** 1.25) * 0.85
-    cres += sauce_m * ramp(rd, 0.84, 1.02) * 0.40
+    cres = sauce_m * ramp(rd, 0.34, 1.0) * (upper ** 1.15) * 0.92
+    cres += sauce_m * ramp(rd, 0.80, 1.02) * 0.45
     cres = arr(Image.fromarray((np.clip(cres, 0, 1) * 255).astype(np.uint8), "L")
                .filter(ImageFilter.GaussianBlur(2.2 * S)))
     over(canvas, np.broadcast_to(c((62, 9, 15)), (HS, WS, 3)).copy(), cres * sauce_m)
 
     # specular
-    sp = 0.42 * np.exp(-(((xf - (cx - 60)) / 40.0) ** 2 + ((yf - (SCY - 9)) / 12.0) ** 2))
-    sp += 0.62 * np.exp(-(((xf - (cx - 66)) / 19.0) ** 2 + ((yf - (SCY - 12)) / 5.5) ** 2))
-    sp += 0.16 * np.exp(-(((xf - (cx + 44)) / 24.0) ** 2 + ((yf - (SCY + 16)) / 6.0) ** 2))
+    sp = 0.20 * np.exp(-(((xf - (cx - 58)) / 30.0) ** 2 + ((yf - (SCY - 14)) / 8.0) ** 2))
+    sp += 0.58 * np.exp(-(((xf - (cx - 64)) / 15.0) ** 2 + ((yf - (SCY - 16)) / 4.0) ** 2))
+    sp += 0.14 * np.exp(-(((xf - (cx + 52)) / 20.0) ** 2 + ((yf - (SCY + 15)) / 5.0) ** 2))
     over(canvas, np.broadcast_to(c((255, 226, 218)), (HS, WS, 3)).copy(),
          np.clip(sp, 0, 0.66) * sauce_m)
 
     # ---- rim highlight, upper-left ---------------------------------------
     rim = np.clip(body_m - sauce_m, 0, 1)
-    ring = erode_ring(body_m, 2.6)
-    ang = np.arctan2((yf - CY) / RY, (xf - cx) / RX)
-    ulw = np.clip(-(0.58 * np.cos(ang) + 0.81 * np.sin(ang)), 0, 1) ** 1.25
-    hl = arr(Image.fromarray((np.clip(ring * (0.08 + 0.92 * ulw), 0, 1) * 255).astype(np.uint8), "L")
-             .filter(ImageFilter.GaussianBlur(1.0 * S)))
-    over(canvas, np.broadcast_to(c((146, 146, 156)), (HS, WS, 3)).copy(), hl * 0.9 * body_m)
+    ring = erode_ring(body_m, 2.4)
+    hl = arr(Image.fromarray((np.clip(ring * (0.06 + 0.94 * ulw), 0, 1) * 255).astype(np.uint8), "L")
+             .filter(ImageFilter.GaussianBlur(0.9 * S)))
+    over(canvas, np.broadcast_to(c((178, 178, 190)), (HS, WS, 3)).copy(), hl * body_m)
 
     # inner lip: thin light line where the rim turns down into the cup
     lipw = np.clip((0.52 * np.cos(ang) + 0.82 * np.sin(ang)), 0, 1)

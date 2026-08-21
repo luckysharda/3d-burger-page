@@ -193,8 +193,8 @@ export default function ComboBox({ scene }: Props) {
       openT = 1 - closeT
       packT = 1
       yaw = lerp(-0.3, 0, closeT)
-      pitch = lerp(0.44, 0.28, closeT)
-      push = lerp(0.98, 1.16, p)
+      pitch = lerp(0.44, 0.58, closeT)
+      push = lerp(0.98, 1.22, p)
     }
 
     eased.current.open = damp(eased.current.open, openT, 7, dt)
@@ -377,12 +377,12 @@ export default function ComboBox({ scene }: Props) {
 
       {/* --- hinged lid ------------------------------------------------------ */}
       <group ref={lid} position={[0, H / 2, HINGE_Z]}>
-        <mesh position={[0, 0.004, D / 2]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={10}>
-          <planeGeometry args={[W, D]} />
+        <mesh position={[0, 0.006, D / 2]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={10}>
+          <planeGeometry args={[W * 1.035, D * 1.03]} />
           <meshBasicMaterial map={lidPrint} toneMapped={false} side={THREE.FrontSide} />
         </mesh>
-        <mesh position={[0, -0.004, D / 2]} rotation={[Math.PI / 2, 0, 0]} renderOrder={10}>
-          <planeGeometry args={[W, D]} />
+        <mesh position={[0, -0.002, D / 2]} rotation={[Math.PI / 2, 0, 0]} renderOrder={10}>
+          <planeGeometry args={[W * 1.035, D * 1.03]} />
           <meshBasicMaterial
             map={innerPrint}
             color={grey(TINT.lidUnder)}
@@ -391,8 +391,8 @@ export default function ComboBox({ scene }: Props) {
           />
         </mesh>
         {/* front lip gives the sealed box real thickness */}
-        <mesh position={[0, -0.03, D]} renderOrder={11}>
-          <planeGeometry args={[W, 0.06]} />
+        <mesh position={[0, -0.036, D * 1.015]} renderOrder={11}>
+          <planeGeometry args={[W * 1.035, 0.072]} />
           <meshBasicMaterial
             map={frontPrint}
             color={grey(TINT.front)}
