@@ -1,0 +1,40 @@
+{
+  "frames": 63,
+  "aspect": 0.9905,
+  "explodedAspect": 0.5902,
+  "assembledAspect": 1.3141,
+  "callouts": [
+    {
+      "ny": 0.1231,
+      "nxRight": 0.878
+    },
+    {
+      "ny": 0.2477,
+      "nxRight": 0.8648
+    },
+    {
+      "ny": 0.363,
+      "nxRight": 0.9856
+    },
+    {
+      "ny": 0.4752,
+      "nxRight": 0.8924
+    },
+    {
+      "ny": 0.5766,
+      "nxRight": 0.9147
+    },
+    {
+      "ny": 0.7051,
+      "nxRight": 0.9974
+    },
+    {
+      "ny": 0.8177,
+      "nxRight": 0.9042
+    },
+    {
+      "ny": 0.9183,
+      "nxRight": 0.9173
+    }
+  ]
+}

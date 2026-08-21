@@ -76,7 +76,7 @@ export default function SceneShakes() {
       <div className="shell pointer-events-none relative z-10 flex h-full items-center">
         <div
           ref={copy}
-          className="pointer-events-auto w-full max-w-[26rem] opacity-0 lg:w-[34%] lg:max-w-[28rem] max-lg:absolute max-lg:bottom-[8svh] max-lg:left-0 max-lg:right-0 max-lg:mx-auto max-lg:max-w-none max-lg:px-[var(--gutter)]"
+          className="pointer-events-auto w-full max-w-[26rem] opacity-0 lg:w-[34%] lg:max-w-[28rem] max-lg:absolute max-lg:bottom-[6svh] max-lg:left-0 max-lg:right-0 max-lg:mx-auto max-lg:max-w-none max-lg:px-[var(--gutter)] short-land:bottom-2"
         >
           <Eyebrow numeral="03" tone="light" className="mb-6" />
           <DisplayHeading as="h2" lines={['OVERTIME', 'SHAKES']} className="text-bone" />
@@ -84,8 +84,8 @@ export default function SceneShakes() {
             Overtime shakes
           </span>
           <p className="body-copy mt-6 max-w-[34ch] text-[var(--bone-72)]">
-            Oreo, biscoff, and strawberry — blended thick, finished with whipped cream
-            and a wafer.
+            Cold-brew coffee blended thick with soft-serve, capped with cream — the
+            lid comes down and it travels.
           </p>
         </div>
       </div>

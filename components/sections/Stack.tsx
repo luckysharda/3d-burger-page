@@ -6,7 +6,7 @@ import Callout from '@/components/ui/Callout'
 import DisplayHeading from '@/components/ui/DisplayHeading'
 import Eyebrow from '@/components/ui/Eyebrow'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
-import { CALLOUTS, EXPLODED_ASPECT } from '@/lib/burger-layers'
+import { CALLOUTS, EXPLODED_ASPECT, STILL_EXPLODED } from '@/lib/sequence'
 import { beat, gsap, useGSAP } from '@/lib/gsap'
 import { BEATS, REVEAL, SECTION_ID } from '@/lib/scroll-map'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
@@ -150,12 +150,12 @@ export default function Stack() {
       <div className="shell relative z-10 flex h-full flex-col justify-center gap-2 pt-[var(--nav-h)] lg:gap-0">
         <div
           style={FIGURE}
-          className="grid grid-cols-1 items-center gap-4 [--fig-max:44svh] [--fig-reserve:26rem] sm:[--fig-max:52svh] sm:[--fig-reserve:23rem] lg:h-full lg:gap-8 lg:[--fig-max:min(76svh,58vw)] lg:[--fig-reserve:9rem] lg:grid-cols-[minmax(0,1fr)_auto_minmax(var(--label-rail),1fr)]"
+          className="grid grid-cols-1 items-center gap-4 [--fig-max:44svh] [--fig-reserve:26rem] sm:[--fig-max:52svh] sm:[--fig-reserve:23rem] short-land:[--fig-max:34svh] short-land:[--fig-reserve:14rem] lg:h-full lg:gap-8 lg:[--fig-max:min(76svh,58vw)] lg:[--fig-reserve:9rem] lg:grid-cols-[minmax(0,1fr)_auto_minmax(var(--label-rail),1fr)]"
         >
           {/* left: hairline, eyebrow, headline, hairline */}
-          <header className="max-lg:pt-2 lg:max-w-[22rem]">
-            <span data-stack-rule className="mb-4 block h-px w-full origin-left bg-[var(--rule)] lg:mb-6" />
-            <Eyebrow dash tone="dark" className="mb-3 lg:mb-5">
+          <header className="max-lg:pt-2 lg:max-w-[22rem] short-land:pt-0">
+            <span data-stack-rule className="mb-4 block h-px w-full origin-left bg-[var(--rule)] lg:mb-6 short-land:mb-1" />
+            <Eyebrow dash tone="dark" className="mb-3 lg:mb-5 short-land:mb-1">
               THE ANATOMY
             </Eyebrow>
             <DisplayHeading
@@ -167,16 +167,26 @@ export default function Stack() {
             <span id="stack-heading" className="sr-only">
               The Stack
             </span>
-            <span data-stack-rule className="mt-4 block h-px w-full origin-left bg-[var(--rule)] lg:mt-6" />
+            <span data-stack-rule className="mt-4 block h-px w-full origin-left bg-[var(--rule)] lg:mt-6 short-land:mt-1" />
             <p className="body-copy mt-6 max-w-[36ch] text-[var(--ink-60)] max-lg:hidden">
-              Eight parts, in the order they hit the flattop. Nothing here that
+              Eight parts, in the order they leave the fryer. Nothing here that
               doesn&apos;t earn its place.
             </p>
           </header>
 
-          {/* centre: the exploded stack + its leader lines */}
-          <div className="relative mx-auto h-[var(--fig-h)]" style={{ aspectRatio: EXPLODED_ASPECT }}>
-            <div ref={slot} aria-hidden="true" className="absolute inset-0 -z-10" />
+          {/* centre: the exploded still from the film + its leader lines */}
+          <div
+            ref={slot}
+            className="relative mx-auto h-[var(--fig-h)]"
+            style={{ aspectRatio: EXPLODED_ASPECT }}
+          >
+            <Image
+              src={STILL_EXPLODED}
+              alt="The chicken sandwich exploded into its eight layers: brioche crown, spicy mayo, lettuce, pickles, American cheese, crispy chicken fillet, spicy mayo, toasted bun base"
+              fill
+              sizes="(min-width: 1024px) 30vw, 60vw"
+              className="object-contain"
+            />
             <ul className="absolute inset-0 max-lg:hidden">
               {CALLOUTS.map((c) => (
                 <Callout
@@ -198,13 +208,13 @@ export default function Stack() {
         </div>
 
         {/* mobile: callouts become a plain two-column list under the image */}
-        <ul className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-2 pb-3 lg:hidden">
+        <ul className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-2 pb-3 lg:hidden short-land:grid-cols-4 short-land:gap-y-1 short-land:pb-1">
           {CALLOUTS.map((c) => (
             <li key={c.id} className="border-t border-[var(--rule)] pt-1.5">
               <span className="label block text-[10px] leading-tight text-[var(--ink-60)]">
                 {c.label}
               </span>
-              <span className="micro mt-0.5 block leading-tight text-[var(--ink-40)]">{c.sub}</span>
+              <span className="micro mt-0.5 block leading-tight text-[var(--ink-40)] short-land:hidden">{c.sub}</span>
             </li>
           ))}
         </ul>

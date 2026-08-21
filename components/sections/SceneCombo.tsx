@@ -1,26 +1,44 @@
 'use client'
 
+/* eslint-disable @next/next/no-img-element */
+
 import { useRef } from 'react'
 import DisplayHeading from '@/components/ui/DisplayHeading'
 import Eyebrow from '@/components/ui/Eyebrow'
+import SequenceCanvas, { type SequenceHandle } from '@/components/scene/SequenceCanvas'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
-import { beat, gsap, useGSAP } from '@/lib/gsap'
+import { beat, clamp01, gsap, lerp, useGSAP } from '@/lib/gsap'
 import { BEATS, SECTION_ID } from '@/lib/scroll-map'
-import { prefersReducedMotion } from '@/lib/reduced-motion'
+import { SEQ, seqSrc } from '@/lib/sequence'
+import { prefersReducedMotion, useReducedMotion } from '@/lib/reduced-motion'
 
 /**
- * 03 — GAME DAY COMBO. The box opens on scroll.
+ * 03 — GAME DAY COMBO. The film runs backwards, then the box is packed.
+ *
+ * Choreography (all windows live in lib/scroll-map.ts, shared with the WebGL
+ * box so the two layers can never drift):
+ *
+ *   open      the lid swings back off the empty tray (WebGL)
+ *   assemble  the exploded chicken sandwich re-stacks centre-stage — the same
+ *             frames as scene 01, scrubbed in reverse
+ *   sides     the fries slide in from the left, the cold coffee from the right
+ *   stow      the assembled trio shrinks toward the tray mouth and fades as…
+ *   pack      …the WebGL items drop into the tray, one after another
  *
  * Copy hugs the RIGHT here; scene 04 hugs the left, so the rhythm alternates.
- * The scene does not fade out — the next scene's media scales up out of the
- * bottom-right quadrant and eats this one.
+ * The scene never fades out — the next scene's ground scales up over it.
  */
 export default function SceneCombo() {
   const section = useRef<HTMLElement>(null)
   const slot = useRef<HTMLDivElement>(null)
   const copy = useRef<HTMLDivElement>(null)
   const handoff = useRef<HTMLDivElement>(null)
+  const trio = useRef<HTMLDivElement>(null)
+  const friesEl = useRef<HTMLImageElement>(null)
+  const coffeeEl = useRef<HTMLImageElement>(null)
+  const seq = useRef<SequenceHandle>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
+  const reduced = useReducedMotion()
 
   useGSAP(
     () => {
@@ -50,6 +68,29 @@ export default function SceneCombo() {
     slot,
     onUpdate: (p) => {
       tl.current?.progress(beat(p, BEATS.combo.copy))
+
+      // the film in reverse: exploded → assembled
+      const a = beat(p, BEATS.combo.assemble)
+      seq.current?.draw(1 - a)
+
+      // sides slide in once the sandwich is coming together
+      const s = beat(p, BEATS.combo.sides)
+      if (friesEl.current) {
+        friesEl.current.style.transform = `translateX(${lerp(-130, 0, s)}%)`
+        friesEl.current.style.opacity = String(clamp01(s * 2))
+      }
+      if (coffeeEl.current) {
+        coffeeEl.current.style.transform = `translateX(${lerp(130, 0, s)}%)`
+        coffeeEl.current.style.opacity = String(clamp01(s * 2))
+      }
+
+      // the whole trio stows: shrinks toward the tray and hands off to WebGL
+      const st = beat(p, BEATS.combo.stow)
+      if (trio.current) {
+        trio.current.style.transform = `translate(${lerp(0, -6, st)}vw, ${lerp(0, 26, st)}svh) scale(${lerp(1, 0.3, st)})`
+        trio.current.style.opacity = String(1 - clamp01((st - 0.55) / 0.45))
+      }
+
       if (handoff.current) {
         const h = beat(p, BEATS.combo.handoff)
         handoff.current.style.opacity = h > 0 ? '1' : '0'
@@ -65,7 +106,7 @@ export default function SceneCombo() {
       aria-labelledby="combo-heading"
       className="relative h-[100svh] w-full overflow-hidden bg-ink"
     >
-      {/* brushed steel counter, full bleed, keyed from the upper left */}
+      {/* brushed steel counter, keyed from the upper left */}
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -77,25 +118,58 @@ export default function SceneCombo() {
         }}
       />
 
+      {/* the WebGL box draws into this slot */}
       <div
         ref={slot}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[2vw] top-1/2 h-[62svh] w-[58vw] -translate-y-1/2 max-lg:left-[3vw] max-lg:top-[38%] max-lg:h-[38svh] max-lg:w-[94vw]"
+        className="pointer-events-none absolute left-[2vw] top-1/2 h-[62svh] w-[58vw] -translate-y-1/2 max-lg:left-[3vw] max-lg:top-[42%] max-lg:h-[36svh] max-lg:w-[94vw]"
       />
+
+      {/* the assembling trio, DOM-side, above the box */}
+      {!reduced && (
+        <div
+          ref={trio}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-[6vw] top-[6svh] z-[5] flex h-[44svh] items-end gap-[2vw] max-lg:left-1/2 max-lg:h-[30svh] max-lg:-translate-x-1/2 short-land:h-[34svh] short-land:top-[4svh]"
+        >
+          <img
+            ref={friesEl}
+            src="/box/prop-fries.webp"
+            alt=""
+            className="h-[52%] w-auto opacity-0"
+          />
+          <div className="h-full" style={{ aspectRatio: SEQ.aspect }}>
+            <SequenceCanvas
+              ref={seq}
+              storeKey="burger"
+              frames={SEQ.frames}
+              src={seqSrc}
+              initial={1}
+              className="h-full w-full"
+            />
+          </div>
+          <img
+            ref={coffeeEl}
+            src="/box/iced-coffee.png"
+            alt=""
+            className="h-[62%] w-auto opacity-0"
+          />
+        </div>
+      )}
 
       <div className="shell pointer-events-none relative z-10 flex h-full items-center justify-end">
         <div
           ref={copy}
-          className="pointer-events-auto w-full max-w-[26rem] text-right opacity-0 lg:w-[34%] lg:max-w-[28rem] max-lg:absolute max-lg:bottom-[8svh] max-lg:left-0 max-lg:right-0 max-lg:mx-auto max-lg:max-w-none max-lg:px-[var(--gutter)] max-lg:text-left"
+          className="pointer-events-auto w-full max-w-[26rem] text-right opacity-0 lg:w-[34%] lg:max-w-[28rem] max-lg:absolute max-lg:bottom-[6svh] max-lg:left-0 max-lg:right-0 max-lg:mx-auto max-lg:max-w-none max-lg:px-[var(--gutter)] max-lg:text-left short-land:bottom-2"
         >
-          <Eyebrow numeral="02" tone="light" className="mb-6 justify-end max-lg:justify-start" />
+          <Eyebrow numeral="02" tone="light" className="mb-6 justify-end max-lg:justify-start short-land:mb-2" />
           <DisplayHeading as="h2" lines={['GAME DAY', 'COMBO']} className="text-bone" />
           <span id="combo-heading" className="sr-only">
             Game day combo
           </span>
-          <p className="body-copy mt-6 ml-auto max-w-[34ch] text-[var(--bone-72)] max-lg:ml-0">
-            Burgers, sauces, fries, and All Star shakes packed fresh for pickup or
-            delivery.
+          <p className="body-copy mt-6 ml-auto max-w-[34ch] text-[var(--bone-72)] max-lg:ml-0 short-land:mt-2">
+            The chicken burger rebuilds itself, the fries and cold coffee fall in
+            line, and the whole thing is packed fresh for pickup or delivery.
           </p>
         </div>
       </div>

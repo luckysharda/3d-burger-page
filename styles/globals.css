@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* A phone held sideways: wide, and brutally short. Sections that budget their
+   chrome against a portrait 100svh overflow here, so this variant lets them
+   re-lay themselves for the short axis. */
+@custom-variant short-land (@media (orientation: landscape) and (max-height: 520px));
+
 @theme {
   --color-ink: #0b0b0c;
   --color-ink-raised: #1a1a1c;
@@ -67,6 +72,17 @@
   @media (min-width: 768px) {
     :root {
       --nav-h: 72px;
+    }
+  }
+
+  /* landscape phones: shrink the fixed costs so 100svh sections can pay them */
+  @media (orientation: landscape) and (max-height: 520px) {
+    :root {
+      --nav-h: 48px;
+      --t-display: clamp(1.75rem, 9svh, 3rem);
+      --t-section: clamp(1.5rem, 8svh, 2.5rem);
+      --t-mega: clamp(2.5rem, 18svh, 5rem);
+      --t-body: 0.8125rem;
     }
   }
 

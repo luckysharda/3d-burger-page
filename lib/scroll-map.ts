@@ -62,11 +62,17 @@ export const BEATS = {
   },
   combo: {
     /** the empty box's lid swings up and back */
-    open: [0.02, 0.3],
-    /** then it is packed: burger, fries, cold coffee, sauces — each drops in */
-    pack: [0.26, 0.82],
+    open: [0.02, 0.22],
+    /** the chicken burger reassembles centre-stage — the film played backwards */
+    assemble: [0.03, 0.34],
+    /** fries slide in from the left, the cold coffee from the right */
+    sides: [0.16, 0.4],
+    /** the assembled trio shrinks toward the tray mouth and hands off */
+    stow: [0.38, 0.52],
+    /** the WebGL items drop into the tray, one after another */
+    pack: [0.46, 0.86],
     /** copy enters from x:+60 */
-    copy: [0.35, 0.6],
+    copy: [0.52, 0.72],
     /** next scene's media scales in over this one */
     handoff: [0.86, 1.0],
   },

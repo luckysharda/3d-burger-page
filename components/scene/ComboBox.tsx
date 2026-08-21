@@ -135,7 +135,7 @@ type Props = { scene: Extract<SceneId, 'combo' | 'shakes'> }
 
 export default function ComboBox({ scene }: Props) {
   const food = useTextures([
-    '/hero/burger-stack.webp',
+    '/sequence/still-assembled.webp',
     '/box/prop-fries.webp',
     '/box/prop-shake.webp',
   ])
@@ -306,7 +306,7 @@ export default function ComboBox({ scene }: Props) {
               }}
             >
               <mesh renderOrder={4}>
-                <planeGeometry args={planeSize(food[0], 0.74)} />
+                <planeGeometry args={planeSize(food[0], 0.66)} />
                 <meshBasicMaterial map={food[0]} transparent toneMapped={false} depthWrite={false} />
               </mesh>
             </group>
@@ -405,4 +405,4 @@ export default function ComboBox({ scene }: Props) {
   )
 }
 
-preloadTextures(['/hero/burger-stack.webp'])
+preloadTextures(['/sequence/still-assembled.webp'])

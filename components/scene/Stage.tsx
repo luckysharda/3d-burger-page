@@ -4,7 +4,6 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect } from 'react'
 import { isBusy, useActiveScenes } from './useSceneStore'
 import { setFrameRequester } from './frame'
-import BurgerLayers from './BurgerLayers'
 import ComboBox from './ComboBox'
 
 /**
@@ -29,14 +28,17 @@ function RenderPump() {
  * Each in-range scene renders itself, rather than one winner being picked from
  * the active set. Two scenes can legitimately overlap at a section boundary,
  * and each draws into its own published slot — the off-screen one simply lands
- * outside the frustum. Picking a winner meant whichever lost went blank.
+ * outside the frustum.
+ *
+ * Only the box scenes live in WebGL now. The burger became a scrubbed image
+ * sequence (see components/scene/SequenceCanvas.tsx) when the client's
+ * reference film replaced the layered-plane build — the film is photography,
+ * and photography beats geometry for food every time.
  */
 function Scenes() {
   const active = useActiveScenes()
   return (
     <>
-      {active.includes('smash') && <BurgerLayers scene="smash" />}
-      {active.includes('stack') && <BurgerLayers scene="stack" />}
       {active.includes('combo') && <ComboBox scene="combo" />}
       {active.includes('shakes') && <ComboBox scene="shakes" />}
     </>
