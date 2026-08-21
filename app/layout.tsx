@@ -1,0 +1,60 @@
+import type { Metadata, Viewport } from 'next'
+import { Anton, Inter } from 'next/font/google'
+import '@/styles/globals.css'
+import SmoothScroll from '@/components/scene/SmoothScroll'
+import Stage from '@/components/scene/Stage'
+import Nav from '@/components/nav/Nav'
+
+const display = Anton({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-anton',
+  display: 'swap',
+})
+
+const body = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+})
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://all-star-burgers.example'),
+  title: 'All Star Burgers — Built Like An All-Star',
+  description:
+    'Smashed on the flattop, stacked to order, out the window in six minutes. Burgers, loaded fries and overtime shakes. Open till 2am, every night.',
+  openGraph: {
+    title: 'All Star Burgers — Built Like An All-Star',
+    description: 'Smashed on the flattop, stacked to order, out the window in six minutes.',
+    images: ['/hero/hero-burger.jpg'],
+    type: 'website',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#0B0B0C',
+  colorScheme: 'dark',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body>
+        <a
+          href="#main"
+          className="label sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-100 focus:bg-orange focus:px-4 focus:py-3 focus:text-bone"
+        >
+          Skip to content
+        </a>
+        <Stage />
+        <Nav />
+        <SmoothScroll>
+          <main id="main">{children}</main>
+        </SmoothScroll>
+      </body>
+    </html>
+  )
+}
