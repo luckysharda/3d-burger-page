@@ -108,7 +108,12 @@ export default function SceneCombo() {
         className="pointer-events-none absolute inset-0 origin-bottom-right opacity-0"
         style={{
           backgroundImage:
-            `radial-gradient(90% 70% at 62% 18%, color-mix(in srgb, var(--color-walnut) 42%, transparent) 0%, color-mix(in srgb, var(--color-charcoal) 82%, transparent) 48%, var(--color-ink) 80%)`,
+            'linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 45%, transparent), var(--color-ink)), url(/textures/steel.jpg)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          maskImage: 'radial-gradient(120% 120% at 100% 100%, #000 62%, transparent 100%)',
+          WebkitMaskImage:
+            'radial-gradient(120% 120% at 100% 100%, #000 62%, transparent 100%)',
         }}
       />
     </section>
