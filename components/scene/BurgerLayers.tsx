@@ -4,7 +4,14 @@ import { useTexture } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { BURGER, EXPLODED_HEIGHT, LAYERS, LAYER_SRC } from '@/lib/burger-layers'
+import {
+  BURGER,
+  EXPLODED_ASPECT,
+  EXPLODED_CENTER,
+  EXPLODED_HEIGHT,
+  LAYERS,
+  LAYER_SRC,
+} from '@/lib/burger-layers'
 import {
   BEATS,
   BREATH,
@@ -74,8 +81,12 @@ export default function BurgerLayers({ scene }: Props) {
       typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches
     const p = clamp01(sceneProgress(scene).current)
 
-    // ---- base fit: the assembled sandwich "contains" inside the published slot
-    const fit = Math.min(world.w / BURGER.aspect, world.h)
+    // ---- base fit ----------------------------------------------------------
+    // smash: the ASSEMBLED sandwich is contained by the slot, then dollied.
+    // stack: the EXPLODED bounding box is contained by the slot, so a slot given
+    //        aspect EXPLODED_ASPECT is filled exactly and the DOM callouts line up.
+    const boxAspect = scene === 'stack' ? EXPLODED_ASPECT : BURGER.aspect
+    const fit = Math.min(world.w / boxAspect, world.h)
 
     let dollyTarget = 1
     let explodeT = 1
@@ -103,6 +114,8 @@ export default function BurgerLayers({ scene }: Props) {
     // the stack view fits its *exploded* extent to the slot instead
     const base = scene === 'stack' ? fit / EXPLODED_HEIGHT : fit * eased.current.dolly
     group.current.scale.setScalar(base)
+    // the exploded box is not centred on y = 0, so re-centre it inside the slot
+    if (scene === 'stack') group.current.position.y = world.y - EXPLODED_CENTER * base
 
     let settled = true
 

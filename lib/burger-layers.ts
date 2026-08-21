@@ -79,7 +79,7 @@ const SPEC: LayerSpec[] = [
     id: 'onions',
     src: 'layer-04-onions',
     px: { w: 886, h: 336 },
-    restStep: 140,
+    restStep: 128,
     explodePct: 0.11,
     rotZ: -1.4,
     z: 0.06,
@@ -89,7 +89,7 @@ const SPEC: LayerSpec[] = [
     id: 'cheese-b',
     src: 'layer-05-cheese-b',
     px: { w: 770, h: 235 },
-    restStep: 64,
+    restStep: 52,
     explodePct: 0.03,
     rotZ: 0.6,
     z: -0.06,
@@ -98,7 +98,7 @@ const SPEC: LayerSpec[] = [
     id: 'patty-a',
     src: 'layer-06-patty-a',
     px: { w: 890, h: 316 },
-    restStep: 172,
+    restStep: 138,
     explodePct: -0.07,
     rotZ: -1.0,
     z: -0.18,
@@ -108,7 +108,7 @@ const SPEC: LayerSpec[] = [
     id: 'patty-b',
     src: 'layer-07-patty-b',
     px: { w: 854, h: 303 },
-    restStep: 174,
+    restStep: 100,
     explodePct: -0.18,
     rotZ: 0.9,
     z: -0.3,
@@ -180,6 +180,16 @@ export const BURGER = {
 } as const
 
 export const EXPLODED_HEIGHT = BURGER.explodedTop - BURGER.explodedBottom
+
+/** Centre of the exploded bounding box in burger units — it is NOT y = 0. */
+export const EXPLODED_CENTER = (BURGER.explodedTop + BURGER.explodedBottom) / 2
+
+/**
+ * Aspect (w / h) of the fully exploded stack. The Stack section gives its media
+ * slot exactly this ratio, so the rendered burger fills the slot edge to edge and
+ * the SVG/DOM callouts can be positioned in plain percentages of that same box.
+ */
+export const EXPLODED_ASPECT = BURGER.width / EXPLODED_HEIGHT
 
 /** The six layers The Stack annotates, in top→bottom order. */
 export const CALLOUTS = LAYERS.filter((l) => l.callout).map((l) => ({

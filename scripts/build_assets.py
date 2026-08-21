@@ -20,7 +20,7 @@ def out(*p):
 LAYER_NAMES = ["layer-01-top-bun","layer-02-cheese-a","layer-03-bacon","layer-04-onions",
                "layer-05-cheese-b","layer-06-patty-a","layer-07-patty-b","layer-08-bottom-bun"]
 # rest steps must match lib/burger-layers.ts
-REST_STEP = [168,74,104,140,64,172,174,0]
+REST_STEP = [168,74,104,128,52,138,100,0]
 
 def fbm(w, h, octaves=6, base=4.0, persistence=0.55):
     acc = np.zeros((h, w), np.float32); amp = 1.0; tot = 0.0; f = base
@@ -31,20 +31,41 @@ def fbm(w, h, octaves=6, base=4.0, persistence=0.55):
         acc += layer * amp; tot += amp; amp *= persistence; f *= 2.0
     return acc / tot
 
-def wood(w, h):
-    """Dark walnut, grain running horizontally, lit from upper-left."""
+def anis_fbm(w, h, octaves=6, base=4.0, stretch=9.0, persistence=0.55):
+    """fBm whose features are stretched along x — reads as grain, not fabric."""
+    acc = np.zeros((h, w), np.float32); amp = 1.0; tot = 0.0; f = base
+    for _ in range(octaves):
+        gh = max(2, int(f * 2.0)); gw = max(2, int(f * 2.0 * (w / h) / stretch))
+        g = np.random.rand(gh, gw).astype(np.float32)
+        layer = np.asarray(Image.fromarray((g*255).astype(np.uint8)).resize((w,h), Image.BICUBIC), np.float32)/255.0
+        acc += layer * amp; tot += amp; amp *= persistence; f *= 2.0
+    return acc / tot
+
+def wood(w, h, planks=5):
+    """Dark walnut boards running left-to-right, keyed from the upper left."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    warp = fbm(w, h, 5, 3.0) * 90.0
-    rings = np.sin((yy + warp) * 0.10 + np.sin(xx * 0.004) * 3.0)
+    warp = anis_fbm(w, h, 4, 3.0, 6.0) * 34.0
+    # long grain streaks along the board
+    grain = anis_fbm(w, h, 7, 8.0, 5.0)
+    fine  = anis_fbm(w, h, 6, 26.0, 4.0)
+    rings = np.sin((yy + warp) * (planks * 6.0 * np.pi / h) * 2.0)
     rings = (rings * 0.5 + 0.5) ** 2.2
-    fine = fbm(w, h, 7, 40.0)
-    v = 0.62 * rings + 0.38 * fine
-    dark  = np.array([38, 25, 19], np.float32)
-    light = np.array([86, 58, 40], np.float32)
+    v = 0.26 * rings + 0.52 * grain + 0.22 * fine
+
+    dark  = np.array([26, 16, 11], np.float32)
+    light = np.array([122, 80, 51], np.float32)
     img = dark + (light - dark) * v[..., None]
-    # key from upper-left, deep falloff
-    fall = 1.0 - 0.55 * np.sqrt(((xx/w - 0.28)**2) * 1.1 + ((yy/h - 0.05)**2) * 1.4)
-    img *= np.clip(fall, 0.25, 1.0)[..., None]
+
+    # per-board tone variation + a dark seam between boards
+    board = np.floor(yy / (h / planks))
+    tone = 0.86 + 0.18 * ((board * 37 % 7) / 7.0)
+    img *= tone[..., None]
+    seam = np.abs(((yy % (h / planks)) / (h / planks)) - 0.0)
+    img *= np.clip(0.42 + 3.4 * np.minimum(seam, 1 - seam), 0.42, 1.0)[..., None]
+
+    # key from upper-left, deep falloff into the corners
+    fall = 1.0 - 0.62 * np.sqrt(((xx/w - 0.26)**2) * 1.05 + ((yy/h - 0.0)**2) * 0.9)
+    img *= np.clip(fall, 0.22, 1.06)[..., None]
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 def parchment(w, h):
@@ -60,6 +81,24 @@ def kraft(w, h):
     v = 0.74 + 0.18 * fib + 0.10 * blot
     img = np.array([206, 166, 116], np.float32) * v[..., None]
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def find_coeffs(dest, src):
+    """Coefficients for Image.transform(PERSPECTIVE) mapping src quad -> dest quad."""
+    m = []
+    for (dx, dy), (sx, sy) in zip(dest, src):
+        m.append([dx, dy, 1, 0, 0, 0, -sx*dx, -sx*dy])
+        m.append([0, 0, 0, dx, dy, 1, -sy*dx, -sy*dy])
+    A = np.array(m, dtype=np.float64)
+    B = np.array(src, dtype=np.float64).reshape(8)
+    return np.linalg.lstsq(A, B, rcond=None)[0]
+
+def warp_to_quad(img, dest_size, quad):
+    """Warp the whole of `img` onto `quad` (tl, tr, br, bl) inside a dest canvas."""
+    w, h = img.size
+    src = [(0, 0), (w, 0), (w, h), (0, h)]
+    c = find_coeffs(quad, src)
+    return img.transform(dest_size, Image.PERSPECTIVE, c, Image.BICUBIC)
 
 def drop_shadow(rgba, blur=42, spread=1.12, squash=0.30, alpha=0.66):
     a = rgba.getchannel("A")
@@ -128,23 +167,80 @@ def main():
     stack.save(out("hero", "burger-stack.png"))
     stack.save(out("hero", "burger-stack.webp"), quality=92, method=6)
 
-    # 4. hero plate: dark walnut table + parchment + the sandwich -----------
+    # 4. hero plate: dark room, walnut table in perspective, parchment, sandwich
     HW, HH = 1800, 1500
-    plate = wood(HW, HH)
-    par = parchment(int(HW*0.74), int(HH*0.42)).convert("RGBA")
-    # torn-ish parchment edge: soften the corners a touch
-    m = Image.new("L", par.size, 0); ImageDraw.Draw(m).rectangle([0,0,par.width,par.height], fill=255)
-    par.putalpha(m.filter(ImageFilter.GaussianBlur(1.2)))
-    par = par.rotate(-1.4, resample=Image.BICUBIC, expand=True)
-    px, py = (HW-par.width)//2, int(HH*0.44)
-    plate.paste(drop_shadow(par, blur=26, spread=1.0, squash=1.0, alpha=0.5),
-                (px-52, py-40), drop_shadow(par, blur=26, spread=1.0, squash=1.0, alpha=0.5))
-    plate.paste(par, (px, py), par)
-    bh = int(HH*0.78); bs = stack.resize((int(stack.width*bh/stack.height), bh), Image.LANCZOS)
-    bx, by = (HW-bs.width)//2, int(HH*0.06)
-    sh2 = drop_shadow(bs, blur=46, spread=1.05, squash=0.16, alpha=0.62)
-    plate.paste(sh2, (bx-(sh2.width-bs.width)//2, by+bs.height-int(sh2.height*0.62)), sh2)
+    HORIZON = 615
+    plate = Image.new("RGB", (HW, HH), (11, 11, 12))
+
+    # back wall — near-black with a warm key bleeding in from the upper left
+    yy, xx = np.mgrid[0:HORIZON, 0:HW].astype(np.float32)
+    glow = np.clip(1.0 - np.sqrt(((xx/HW - 0.22)**2)*1.5 + ((yy/HORIZON - 0.0)**2)*1.1), 0, 1) ** 2.4
+    wall = np.array([11, 11, 12], np.float32) + np.array([54, 34, 20], np.float32) * glow[..., None]
+    wall += anis_fbm(HW, HORIZON, 5, 6.0, 3.0)[..., None] * 7.0
+    plate.paste(Image.fromarray(np.clip(wall, 0, 255).astype(np.uint8)), (0, 0))
+
+    # table — the wood is sampled from a wider swath at the far edge, so the grain
+    # compresses towards the horizon and the surface reads as receding
+    TH = HH - HORIZON
+    board = wood(1800, 1000, planks=4)
+    table = warp_to_quad(board, (HW, TH),
+                         [(-0.42*HW, 0), (1.42*HW, 0), (HW, TH), (0, TH)])
+    ta = np.asarray(table).astype(np.float32)
+    depth = np.linspace(0.34, 1.0, TH, dtype=np.float32)[:, None, None] ** 0.8
+    plate.paste(Image.fromarray(np.clip(ta * depth, 0, 255).astype(np.uint8)), (0, HORIZON))
+
+    # parchment sheet lying on the table
+    par = parchment(1500, 900).convert("RGBA")
+    QUAD = [(392, 1074), (1454, 1074), (1656, 1436), (176, 1436)]
+    sheet = warp_to_quad(par, (HW, HH), QUAD)
+    # crinkle the sheet's outline a little so it is not a machined trapezoid
+    edge = Image.new("L", par.size, 0)
+    ed = ImageDraw.Draw(edge)
+    pw, ph = par.size
+    pts = []
+    for i in range(80):
+        t = i / 79.0
+        pts.append((t * pw, 6 + math.sin(t * 11.0) * 5 + random.uniform(-3, 3)))
+    for i in range(40):
+        t = i / 39.0
+        pts.append((pw - 6 + math.sin(t * 9.0) * 5, t * ph))
+    for i in range(80):
+        t = 1 - i / 79.0
+        pts.append((t * pw, ph - 6 + math.sin(t * 13.0) * 5 + random.uniform(-3, 3)))
+    for i in range(40):
+        t = 1 - i / 39.0
+        pts.append((6 + math.sin(t * 8.0) * 5, t * ph))
+    ed.polygon(pts, fill=255)
+    m = warp_to_quad(edge, (HW, HH), QUAD)
+    sheet.putalpha(m.filter(ImageFilter.GaussianBlur(1.1)))
+    sh_par = Image.new("RGBA", (HW, HH), (0, 0, 0, 0))
+    sh_par.putalpha(m.filter(ImageFilter.GaussianBlur(26)).point(lambda v: int(v*0.62)))
+    plate.paste(sh_par, (10, 22), sh_par)
+    plate.paste(sheet, (0, 0), sheet)
+
+    # the sandwich, sitting on the sheet
+    stack_h = 1040
+    bs = stack.resize((int(stack.width*stack_h/stack.height), stack_h), Image.LANCZOS)
+    bx, by = (HW - bs.width)//2, 1302 - stack_h
+
+    # tight contact shadow where the heel meets the paper
+    cs = Image.new("L", (HW, HH), 0)
+    ImageDraw.Draw(cs).ellipse(
+        [bx + int(bs.width*0.03), 1246, bx + int(bs.width*0.97), 1352], fill=205)
+    cs = cs.filter(ImageFilter.GaussianBlur(26))
+    csr = Image.new("RGBA", (HW, HH), (14, 9, 6, 0)); csr.putalpha(cs)
+    plate.paste(csr, (0, 0), csr)
+
+    # broader ambient occlusion so the stack does not look pasted on
+    ao = Image.new("L", (HW, HH), 0)
+    ImageDraw.Draw(ao).ellipse(
+        [bx - 150, 1208, bx + bs.width + 150, 1462], fill=132)
+    ao = ao.filter(ImageFilter.GaussianBlur(70))
+    aor = Image.new("RGBA", (HW, HH), (0, 0, 0, 0)); aor.putalpha(ao)
+    plate.paste(aor, (0, 0), aor)
+
     plate.paste(bs, (bx, by), bs)
+
     plate = plate.convert("RGB")
     plate.save(out("hero", "hero-burger.jpg"), quality=88, optimize=True)
     plate.save(out("hero", "hero-burger.webp"), quality=86, method=6)

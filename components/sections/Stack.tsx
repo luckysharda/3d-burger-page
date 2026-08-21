@@ -1,0 +1,171 @@
+'use client'
+
+import Image from 'next/image'
+import { useRef } from 'react'
+import Callout from '@/components/ui/Callout'
+import DisplayHeading from '@/components/ui/DisplayHeading'
+import Eyebrow from '@/components/ui/Eyebrow'
+import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
+import { CALLOUTS, EXPLODED_ASPECT } from '@/lib/burger-layers'
+import { beat, gsap, useGSAP } from '@/lib/gsap'
+import { BEATS, MOBILE_QUERY, REVEAL, SECTION_ID, pinHeight } from '@/lib/scroll-map'
+import { prefersReducedMotion, useMediaQuery } from '@/lib/reduced-motion'
+
+const LEADER_REACH = 56
+
+/**
+ * 02 — THE STACK. A technical drawing of a sandwich.
+ *
+ * Hard cut from black to cream: the same exploded burger, now static, lit flat
+ * and annotated. The media slot is given exactly EXPLODED_ASPECT so the WebGL
+ * burger fills it edge to edge and the callouts can sit at plain percentages of
+ * the same box.
+ */
+export default function Stack() {
+  const section = useRef<HTMLElement>(null)
+  const slot = useRef<HTMLDivElement>(null)
+  const tl = useRef<gsap.core.Timeline | null>(null)
+  const isMobile = useMediaQuery(MOBILE_QUERY)
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) {
+        gsap.set('[data-leader]', { scaleX: 1 })
+        gsap.set('[data-leader-dot],[data-leader-label]', { opacity: 1 })
+        gsap.set('[data-mask-line]', { clipPath: 'inset(0 0 0 0)', yPercent: 0 })
+        return
+      }
+      const t = gsap.timeline({ paused: true })
+      t.fromTo(
+        '[data-mask-line]',
+        { clipPath: 'inset(100% 0 0 0)', yPercent: 12 },
+        { clipPath: 'inset(0% 0 0 0)', yPercent: 0, duration: 0.6, stagger: 0.09, ease: 'expo.out' },
+        0,
+      )
+        .fromTo(
+          '[data-stack-rule]',
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.6, stagger: 0.1, ease: 'expo.out' },
+          0,
+        )
+        // lines draw left-to-right, labels fade in behind them
+        .fromTo(
+          '[data-leader]',
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.5, stagger: REVEAL.calloutStagger, ease: 'expo.out' },
+          0.25,
+        )
+        .fromTo(
+          '[data-leader-dot],[data-leader-label]',
+          { opacity: 0 },
+          { opacity: 1, duration: 0.4, stagger: REVEAL.calloutStagger / 2, ease: 'power2.out' },
+          0.37,
+        )
+      tl.current = t
+    },
+    { scope: section },
+  )
+
+  useSceneTrigger({
+    id: 'stack',
+    section,
+    slot,
+    vh: pinHeight('stack', isMobile),
+    onUpdate: (p) => tl.current?.progress(beat(p, BEATS.stack.annotate)),
+  })
+
+  return (
+    <section
+      ref={section}
+      id={SECTION_ID.stack}
+      aria-labelledby="stack-heading"
+      className="relative h-[100svh] w-full overflow-hidden bg-cream text-ink"
+    >
+      {/* soft radial blush behind the stack — warmth, not a gradient bridge */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[92svh] w-[92svh] -translate-x-1/2 -translate-y-1/2"
+        style={{
+          background:
+            'radial-gradient(circle, var(--color-blush) 0%, rgba(246,227,220,0.45) 45%, rgba(247,241,235,0) 72%)',
+        }}
+      />
+
+      {/* props: fries and a shake bleeding in at the bottom edges, cropped */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[26svh]">
+        <Image
+          src="/menu/timeout-fries.jpg"
+          alt=""
+          width={520}
+          height={293}
+          className="absolute -bottom-8 -left-16 w-[34vw] max-w-[420px] opacity-30 mix-blend-multiply max-md:w-[52vw]"
+          sizes="34vw"
+        />
+        <Image
+          src="/menu/shakes.jpg"
+          alt=""
+          width={520}
+          height={293}
+          className="absolute -bottom-10 -right-20 w-[32vw] max-w-[400px] opacity-30 mix-blend-multiply max-md:w-[48vw]"
+          sizes="32vw"
+        />
+      </div>
+
+      <div className="shell relative flex h-full flex-col justify-center pt-[var(--nav-h)]">
+        <div className="grid h-full grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          {/* left: hairline, eyebrow, headline, hairline */}
+          <header className="max-lg:pt-[8svh]">
+            <span data-stack-rule className="mb-6 block h-px w-full origin-left bg-[var(--rule)]" />
+            <Eyebrow dash tone="dark" className="mb-5">
+              THE ANATOMY
+            </Eyebrow>
+            <DisplayHeading
+              as="h2"
+              lines={['THE', 'STACK']}
+              size="section"
+              className="text-ink"
+            />
+            <span id="stack-heading" className="sr-only">
+              The Stack
+            </span>
+            <span data-stack-rule className="mt-6 block h-px w-full origin-left bg-[var(--rule)]" />
+            <p className="body-copy mt-6 max-w-[36ch] text-[var(--ink-60)] max-lg:hidden">
+              Eight parts, in the order they hit the flattop. Nothing here that
+              doesn&apos;t earn its place.
+            </p>
+          </header>
+
+          {/* centre: the exploded stack + its leader lines */}
+          <div className="relative mx-auto h-[54svh] lg:h-[66svh]" style={{ aspectRatio: EXPLODED_ASPECT }}>
+            <div ref={slot} aria-hidden="true" className="absolute inset-0" />
+            <ul className="absolute inset-0 max-lg:hidden">
+              {CALLOUTS.map((c) => (
+                <Callout
+                  key={c.id}
+                  label={c.label}
+                  sub={c.sub}
+                  ny={c.ny}
+                  nxRight={c.nxRight}
+                  reach={LEADER_REACH}
+                />
+              ))}
+            </ul>
+          </div>
+
+          {/* right: spacer on desktop — the callouts occupy it via overflow */}
+          <div aria-hidden="true" className="max-lg:hidden" />
+        </div>
+
+        {/* mobile: callouts become a plain two-column list under the image */}
+        <ul className="grid grid-cols-2 gap-x-5 gap-y-4 pb-[6svh] lg:hidden">
+          {CALLOUTS.map((c) => (
+            <li key={c.id} className="border-t border-[var(--rule)] pt-2">
+              <span className="label block text-[var(--ink-60)]">{c.label}</span>
+              <span className="micro mt-1 block text-[var(--ink-40)]">{c.sub}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
