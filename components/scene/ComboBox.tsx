@@ -4,19 +4,21 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { BEATS, COMBO_PUSH, MOBILE_QUERY, type SceneId } from '@/lib/scroll-map'
-import { beat, clamp01, damp, easeOut, easeSeparate, lerp } from '@/lib/gsap'
+import { PACKS, type PackId } from '@/lib/pack'
+import { beat, clamp01, damp, easeOut, easeSeparate, invLerp, lerp } from '@/lib/gsap'
 import { markBusy, sceneProgress, sceneSlot } from './useSceneStore'
-import { preloadTextures, useTextures } from './useTextures'
+import { useTextures } from './useTextures'
 import { useViewportUnits } from './useDomSync'
 
 /**
- * The Chaisto combo box.
+ * The Chaisto box.
  *
- * Scene 03 packs it: the lid swings back off an empty tray, then the burger,
- * the fries, the cold coffee and two sauce cups drop in one after another —
- * the order a pass actually builds a box in. Scene 04 plays the seal: the lid
- * comes down over the packed tray and the box turns square to camera so the
- * printed lid lands as a hero shot.
+ * One tray, two stories. The pack scene fills it: the lid swings back off an
+ * empty tray, then the contents drop in one after another, in the order a pass
+ * actually builds a box. The seal scene plays the close: the lid comes down
+ * over the packed tray and the box turns square to camera so the printed lid
+ * lands as a hero shot. What goes in is data — see lib/pack.ts — so the burger
+ * combo and the thali share this geometry instead of forking it.
  *
  * The board is geometry because it is rigid printed card, which is the one part
  * of this page that models honestly. The food stays photographic — cutout
@@ -46,19 +48,32 @@ const TINT = {
 const grey = (v: number) => new THREE.Color(v, v, v)
 
 /**
- * Packaging art is generated offline by scripts/gen_box_lid.py and
- * scripts/gen_carton.py — flat, straight-on printed panels, no perspective and
- * no baked shadows, so they map cleanly onto the geometry below.
+ * Packaging art is generated offline by scripts/gen_box_lid.py — flat,
+ * straight-on printed panels, no perspective and no baked shadows, so they map
+ * cleanly onto the geometry below. Contents are not listed here; they come from
+ * the pack.
  */
 const ART = {
   lid: '/box/lid.png',
   side: '/box/side.png',
   inner: '/box/lid-inner.png',
-  cartonFront: '/box/carton-front.png',
-  cartonSide: '/box/carton-side.png',
-  coffee: '/box/iced-coffee.png',
-  sauce: '/box/sauce-cup.png',
 } as const
+
+/**
+ * Share of the pack window one item spends falling. Taken from the original
+ * hand-written order (last delay 0.6, landing at 1.0), so an item's descent
+ * keeps its filmed speed no matter how many items a pack holds.
+ */
+const FALL = 0.4
+
+/**
+ * Contents draw between the tray floor and the front wall, which carries the
+ * printed strap at renderOrder 8 — nothing in the tray may reach it, or the
+ * strap stops occluding the food. Depth within that band is painter's order:
+ * back of the tray first.
+ */
+const ORDER_BASE = 3
+const ORDER_MAX = 7
 
 /** Soft elliptical falloff so the box sits on the counter instead of floating. */
 function useGroundTexture() {
@@ -110,23 +125,6 @@ function Face({
   )
 }
 
-/**
- * Where each item lands, and when it arrives. `drop` is how far above the tray
- * it starts; `delay` is its slot in the pack window.
- */
-const ITEMS = [
-  // The burger does not drop from altitude like the rest: the flight layer
-  // has just carried the real one down into the tray, so the WebGL copy
-  // materialises in place with a short settle — a crossfade, not an arrival.
-  { id: 'burger', x: -0.5, y: 0.3, z: -0.02, drop: 0.32, delay: 0.0 },
-  { id: 'fries', x: 0.06, y: 0.12, z: 0.14, drop: 1.35, delay: 0.16 },
-  { id: 'coffee', x: 0.6, y: 0.36, z: -0.08, drop: 1.6, delay: 0.32 },
-  { id: 'sauce-a', x: -0.16, y: -0.13, z: 0.42, drop: 0.9, delay: 0.5 },
-  { id: 'sauce-b', x: 0.12, y: -0.13, z: 0.46, drop: 0.9, delay: 0.6 },
-] as const
-
-const LAST_DELAY = 0.6
-
 /** Plane size from the texture's own aspect — hard-coded ratios go stale. */
 function planeSize(tex: THREE.Texture | undefined, width: number): [number, number] {
   const img = tex?.image as { width?: number; height?: number } | undefined
@@ -134,27 +132,36 @@ function planeSize(tex: THREE.Texture | undefined, width: number): [number, numb
   return [width, width * ratio]
 }
 
-type Props = { scene: Extract<SceneId, 'combo' | 'shakes'> }
+/** Scenes that fill the box, and scenes that close it. */
+type PackScene = Extract<SceneId, 'combo' | 'thaliPack'>
+type SealScene = Extract<SceneId, 'shakes' | 'thaliSeal'>
 
-export default function ComboBox({ scene }: Props) {
-  const food = useTextures([
-    '/sequence/still-assembled.webp',
-    '/box/prop-fries.webp',
-    '/box/prop-shake.webp',
-  ])
-  const [lidPrint, frontPrint, innerPrint, cartonFront, cartonSide, coffeeTex, sauceTex] =
-    useTextures([
-      ART.lid,
-      ART.side,
-      ART.inner,
-      ART.cartonFront,
-      ART.cartonSide,
-      ART.coffee,
-      ART.sauce,
-    ])
+type Props = {
+  scene: PackScene | SealScene
+  /** which story's contents; the geometry is the same box either way */
+  pack?: PackId
+}
+
+export default function ComboBox({ scene, pack = 'combo' }: Props) {
+  const contents = PACKS[pack]
+  const texUrls = useMemo(() => contents.map((item) => item.tex), [contents])
+  const itemTex = useTextures(texUrls)
+  const [lidPrint, frontPrint, innerPrint] = useTextures([ART.lid, ART.side, ART.inner])
   const ground = useGroundTexture()
   const units = useViewportUnits()
   const invalidate = useThree((st) => st.invalidate)
+
+  // furthest from camera drawn first, and never as high as the front wall
+  const orders = useMemo(() => {
+    const out = contents.map(() => ORDER_BASE)
+    contents
+      .map((item, i) => ({ i, z: item.z }))
+      .sort((a, b) => a.z - b.z)
+      .forEach(({ i }, rank) => {
+        out[i] = Math.min(ORDER_BASE + rank, ORDER_MAX)
+      })
+    return out
+  }, [contents])
 
   const group = useRef<THREE.Group>(null)
   const lid = useRef<THREE.Group>(null)
@@ -166,7 +173,12 @@ export default function ComboBox({ scene }: Props) {
 
   useEffect(() => {
     invalidate()
-  }, [invalidate, food, lidPrint])
+  }, [invalidate, itemTex, lidPrint])
+
+  // A scene that unmounts mid-ease — a route change, a section leaving range —
+  // would otherwise leave its busy flag set and the render pump asking for
+  // frames forever.
+  useEffect(() => () => markBusy(`box:${scene}`, false), [scene])
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 30)
@@ -183,16 +195,18 @@ export default function ComboBox({ scene }: Props) {
     let pitch: number
     let push: number
 
-    if (scene === 'combo') {
-      openT = easeOut(beat(p, BEATS.combo.open))
-      packT = beat(p, BEATS.combo.pack)
+    if (scene === 'combo' || scene === 'thaliPack') {
+      const b = BEATS[scene]
+      openT = easeOut(beat(p, b.open))
+      packT = beat(p, b.pack)
       yaw = -0.3
       pitch = 0.44
+      // one push for both stories: the same box, the same camera move
       push = lerp(COMBO_PUSH.from, COMBO_PUSH.to, p)
     } else {
-      // scene 04: the box is already packed. The lid comes down and the box
-      // turns square to camera so the printed lid reads as the closing frame.
-      const closeT = easeSeparate(beat(p, BEATS.shakes.close))
+      // the box is already packed. The lid comes down and the box turns square
+      // to camera so the printed lid reads as the closing frame.
+      const closeT = easeSeparate(beat(p, BEATS[scene].close))
       openT = 1 - closeT
       packT = 1
       yaw = lerp(-0.3, 0, closeT)
@@ -221,7 +235,7 @@ export default function ComboBox({ scene }: Props) {
 
     lid.current.rotation.x = LID_OPEN * eased.current.open
 
-    // photographic items face the camera; the board and the moulded props do not
+    // photographic items face the camera; the board does not
     billboardQ.current.copy(group.current.quaternion).invert()
 
     // A packed burger stands taller than the tray walls, so a descending lid has
@@ -229,18 +243,15 @@ export default function ComboBox({ scene }: Props) {
     // through the printed card. Physically this is just the lid covering them.
     const covered = clamp01((0.44 - eased.current.open) / 0.2)
 
-    ITEMS.forEach((item, i) => {
+    contents.forEach((item, i) => {
       const g = items.current[i]
       if (!g) return
-      const t = easeOut(clamp01((eased.current.pack - item.delay) / (1 - LAST_DELAY)))
+      const t = easeOut(clamp01((eased.current.pack - item.delay) / FALL))
       const shown = t * (1 - covered)
-      // burger only: hold invisible until the flight layer's stow fade is under
-      // way, then ramp in while it settles — two burgers must never read as
-      // separate objects (the fade windows meet around combo progress ≈ 0.52)
-      const ramp =
-        item.id === 'burger'
-          ? clamp01((eased.current.pack - 0.075) / 0.175)
-          : 1
+      // The item the flight layer just carried down holds invisible until that
+      // canvas has started fading, then ramps in as it settles — two of the
+      // same dish must never read as separate objects in one frame.
+      const ramp = item.ramp ? invLerp(item.ramp[0], item.ramp[1], eased.current.pack) : 1
       const op = clamp01(shown * 5) * ramp
       g.position.set(item.x, lerp(item.y + item.drop, item.y, t), item.z)
       g.scale.setScalar(lerp(0.94, 1, t))
@@ -303,86 +314,30 @@ export default function ComboBox({ scene }: Props) {
       <Face size={[W, 0.026]} position={[0, H / 2, D / 2 + 0.002]} rotation={[-Math.PI / 2, 0, 0]} tint={TINT.rim} order={9} />
 
       {/* --- contents ------------------------------------------------------- */}
-      {ITEMS.map((item, i) => (
+      {contents.map((item, i) => (
         <group
           key={item.id}
           ref={(g) => {
             items.current[i] = g
           }}
         >
-          {item.id === 'burger' && (
-            <group
-              ref={(g) => {
-                billboards.current[i] = g
-              }}
-            >
-              <mesh renderOrder={4}>
-                <planeGeometry args={planeSize(food[0], 0.66)} />
-                <meshBasicMaterial map={food[0]} transparent toneMapped={false} depthWrite={false} />
-              </mesh>
-            </group>
-          )}
-
-          {item.id === 'coffee' && (
-            <group
-              ref={(g) => {
-                billboards.current[i] = g
-              }}
-            >
-              <mesh renderOrder={3}>
-                <planeGeometry args={planeSize(coffeeTex, 0.34)} />
-                <meshBasicMaterial map={coffeeTex} transparent toneMapped={false} depthWrite={false} />
-              </mesh>
-            </group>
-          )}
-
-          {item.id === 'fries' && (
-            <>
-              {/* the fries themselves, billboarded, sitting in the carton */}
-              <group
-                ref={(g) => {
-                  billboards.current[i] = g
-                }}
-              >
-                <mesh position={[0, 0.2, 0]} renderOrder={5}>
-                  <planeGeometry args={planeSize(food[1], 0.44)} />
-                  <meshBasicMaterial map={food[1]} transparent toneMapped={false} depthWrite={false} />
-                </mesh>
-              </group>
-              {/* the printed scoop carton — four alpha-cut panels; the flare
-                  lives in the artwork's alpha, so the silhouette is correct
-                  without any custom geometry */}
-              <mesh position={[0, 0.03, 0.135]} renderOrder={7}>
-                <planeGeometry args={planeSize(cartonFront, 0.4)} />
-                <meshBasicMaterial map={cartonFront} transparent toneMapped={false} depthWrite={false} color={grey(0.98)} />
-              </mesh>
-              <mesh position={[0, 0.03, -0.135]} rotation={[0, Math.PI, 0]} renderOrder={5}>
-                <planeGeometry args={planeSize(cartonFront, 0.4)} />
-                <meshBasicMaterial map={cartonFront} transparent toneMapped={false} depthWrite={false} color={grey(0.5)} />
-              </mesh>
-              <mesh position={[-0.16, 0.03, 0]} rotation={[0, -Math.PI / 2, 0]} renderOrder={6}>
-                <planeGeometry args={planeSize(cartonSide, 0.28)} />
-                <meshBasicMaterial map={cartonSide} transparent toneMapped={false} depthWrite={false} color={grey(0.86)} />
-              </mesh>
-              <mesh position={[0.16, 0.03, 0]} rotation={[0, Math.PI / 2, 0]} renderOrder={6}>
-                <planeGeometry args={planeSize(cartonSide, 0.28)} />
-                <meshBasicMaterial map={cartonSide} transparent toneMapped={false} depthWrite={false} color={grey(0.62)} />
-              </mesh>
-            </>
-          )}
-
-          {(item.id === 'sauce-a' || item.id === 'sauce-b') && (
-            <group
-              ref={(g) => {
-                billboards.current[i] = g
-              }}
-            >
-              <mesh renderOrder={7}>
-                <planeGeometry args={planeSize(sauceTex, 0.19)} />
-                <meshBasicMaterial map={sauceTex} transparent toneMapped={false} depthWrite={false} />
-              </mesh>
-            </group>
-          )}
+          <group
+            ref={(g) => {
+              billboards.current[i] = item.billboard ? g : null
+            }}
+            /* photography faces the camera; anything flat lies in the tray */
+            rotation={item.billboard ? undefined : [-Math.PI / 2, 0, 0]}
+          >
+            <mesh renderOrder={orders[i]}>
+              <planeGeometry args={planeSize(itemTex[i], item.width)} />
+              <meshBasicMaterial
+                map={itemTex[i]}
+                transparent
+                toneMapped={false}
+                depthWrite={false}
+              />
+            </mesh>
+          </group>
         </group>
       ))}
 
@@ -416,4 +371,5 @@ export default function ComboBox({ scene }: Props) {
   )
 }
 
-preloadTextures(['/sequence/still-assembled.webp'])
+/* No module-level preload: each route's hero already fetches its pack's
+   hand-over still as an <img>, so the tray inherits it from cache. */

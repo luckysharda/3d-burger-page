@@ -47,10 +47,13 @@ export const PACKS: Record<PackId, readonly PackItem[]> = {
   ],
   thali: [
     // The platter is wide and lands flat, so it reads as filling the tray.
-    { id: 'thali', x: -0.28, y: 0.24, z: 0.0, drop: 0.3, delay: 0.0,
-      tex: '/thali/still-assembled.webp', width: 1.02, billboard: true,
+    { id: 'thali', x: -0.22, y: 0.2, z: 0.0, drop: 0.3, delay: 0.0,
+      tex: '/thali/still-assembled.webp', width: 1.16, billboard: true,
       ramp: [0.075, 0.25] },
-    { id: 'chaas', x: 0.66, y: 0.3, z: -0.06, drop: 1.5, delay: 0.3,
-      tex: '/thali/prop-chaas.webp', width: 0.3, billboard: true },
+    // A genuinely slim highball: 0.32 wide for its height, so width sets the
+    // height. 0.17 lands it at ~0.53 tray units — a glass beside the platter,
+    // not a column standing over it.
+    { id: 'chaas', x: 0.62, y: 0.16, z: -0.04, drop: 1.5, delay: 0.3,
+      tex: '/thali/prop-chaas.webp', width: 0.17, billboard: true },
   ],
 }

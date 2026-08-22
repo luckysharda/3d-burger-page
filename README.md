@@ -296,6 +296,144 @@ NAV — fixed, cream, always visible                        72 → 60px
 Mobile pins are shorter — the same beats over less scroll, so a phone doesn't
 spend 200vh of thumb-work on one image.
 
+---
+
+## The thali: one photograph, turned into a turntable
+
+`/special` scrubs a Rajasthani bejad-roti thali on the same machine the sandwich
+uses — registered alpha frames on one shared crop, scrubbed by scroll. The
+difference is that this dish was never filmed. The only source is a single
+photograph of a printed banner (`assets-src/thali-banner.png`), shot from the
+banner's left. Three scripts turn that into a sixty-frame turntable, and
+`lib/thali.ts` is the one module that reads what they write.
+
+```bash
+./.venv/bin/python scripts/build_thali_assets.py    # rectify  -> work/artwork.png + geometry.json
+./.venv/bin/python scripts/build_thali_sprites.py   # cut      -> work/sprites/ + the clean plate
+./.venv/bin/python scripts/build_thali_sequence.py  # render   -> public/thali/ + manifest.json
+```
+
+### The plate is a circle — prove that before stretching anything
+
+A turntable needs a true top-down circle, and the photograph carries two
+squashes: the artwork's own camera tilt and the horizontal compression of
+shooting the banner off-axis. A full homography is not recoverable — the
+banner's right edge is out of frame — so the correction is anisotropic only: one
+number, applied once, alongside the 0.47° of tilt read off the banner's printed
+text baseline, which is the only true horizontal in shot.
+
+That one number is the part worth being careful about. A conic fit on a
+near-circular rim has an ill-conditioned axis *angle* — it drifted 0.79 → 0.90
+across trims — so the fit is read only for the axis-aligned extents it implies,
+which are stable. Trimmed over three passes, the rim says the plate is **0.913**
+as wide as it is tall.
+
+One fit agreeing with itself proves nothing, so before that number was used it
+was cross-examined against two other circular openings in the same photograph,
+each measured independently: the gravy surface says 0.909, the chutney surface
+0.939. Three unrelated circles inside 0.03 of each other is the evidence — not
+the fit's residual, which was perfectly happy at the 0.86 that raw percentiles
+on the rim contour produced by dragging in stray points off the rim. `stretchX`
+lands at 1.0954 and the plate becomes a circle.
+
+### One rule cuts every dish off the plate: temperature, then saturation
+
+Position cannot do this job. At every radius the dishes cover most of the
+circle, so a median sampled around any ring lands on food — which is exactly
+what a first attempt did, returning tan for a teal plate. Colour can, because
+inside the rim the plate is the only cool surface: blue at least 8 above red.
+
+Coolness alone then fails in both directions. The curd is a cool white and a
+temperature test eats it; a luminance cap that saves the curd hands the plate's
+own highlights to the dishes as teal shards along every cut line. Saturation
+separates them cleanly — the teal stays saturated at any brightness and the curd
+never does — so the shipped test is `blue > red + 8` **and** `saturation > 0.18`.
+A second clause rejects the bright yellow-green banner the plate is printed on,
+which the two rim bowls overhang. Green alone cannot do it, since the coriander
+chutney is green too; the banner's G−B is 105 against the chutney's 26.
+
+### Bowls get a shape prior; the crescent roti cannot have one
+
+Four of the five dishes are bowls, and a bowl seen from directly above is an
+ellipse whose bounding box is precisely the box measured for it. That makes
+geometry a stronger prior than any threshold: each bowl sprite is the ellipse
+inscribed in its measured box, with only unmistakable plate (saturation > 0.5)
+subtracted back out. It recovers what colour kept losing — a bowl's pale rim
+reads *cool*, because it is tinted by the teal it is sitting on, so every
+temperature test ate it, and it is exactly the part whose loss makes a cutout
+look cut out.
+
+The roti gets no such prior, because it is not convex. It is a crescent of two
+overlapping breads, and any convex prior — inscribed ellipse or convex hull —
+bridges the bay and fills it with plate. So the bread is described by colour
+after all: warm against a cool ground. It is cut last, so that whatever the
+partition handed it that actually belongs to a neighbour can be subtracted
+first, and the closing that joins the two breads is then eroded until the thin
+crescent of plate welded along their shadow line parts, and the body grown back
+inside the original mask. Bread unchanged, thread gone.
+
+The bowls it touches are separated by a normalised-distance partition rather
+than by connected components: the curd and the gravy overlap, and components
+would hand one blob to two names and paint the same pixels twice.
+
+### The clean plate is rebuilt, not inpainted
+
+You cannot move a foreground element without a clean plate behind it, or it
+leaves a hole where it used to be — and here the foreground covers most of the
+background. Inpainting around the dishes left a dark bruise in the middle, where
+few plate pixels survive at small radii, and crescents of leftover bowl edge.
+
+The plate is radially symmetric, so it is rebuilt from its own radial profile
+instead: 240 radial bins, the median of the surviving plate pixels in each,
+interpolated across the radii where nothing survived, smoothed, and swept back
+around the circle. A swept profile cannot have a bruise or a crescent, and it is
+still the same plate — just without the things that were sitting on it. A gentle
+linear key is multiplied back on afterwards, because a bare sweep reads as a
+flat sticker.
+
+### The rig: 2.5D, rigid, and radial
+
+`build_thali_sequence.py` is a lazy susan seen from above. Because the plate was
+rectified to a true circle, the spin is a *rigid* rotation — each dish keeps its
+orientation relative to the tray, so it orbits the centre and turns about itself
+through the same angle. The take is 60 frames over 72°. The plate itself never
+turns: it is radially symmetric so nobody can tell, and rotating it would drag
+its baked key light around with it. A 0.96 vertical squash puts back a hint of
+camera tilt, and a contact shadow spreads and fades under each dish as it lifts.
+That is the entire extent of the "3D".
+
+Separation is radial onto a shared ring at 0.92R rather than "push each dish out
+by X" — a common ring is what makes the exploded pose read as a diagram instead
+of a scatter — and the dishes ease onto **evenly spaced spokes**, 72° apart.
+They already sit nearly evenly spread, so this costs almost nothing: the largest
+correction is 15° and the roti does not move at all. What it buys is a ring you
+can hang a label off, every time.
+
+### Registration: one crop for the whole take
+
+Every frame is cropped to one union bounding box computed across all sixty, for
+the same reason the sandwich's frames are: per-frame cropping re-centres each
+frame on its own content and the scrub jitters. Registration is the whole game.
+The output is 60 AVIF frames at 860px wide, 2.1MB together, plus the assembled
+and exploded stills that the reduced-motion path and the share card use.
+
+`public/thali/manifest.json` is written by the same render that produced the
+frames, so the callout anchors are measured and not guessed: each dish's final
+position is recomputed at the exploded pose and normalised to the shared crop,
+with its left and right edges alongside, so a leader line lands on the pixels
+the scrub actually paints. `lib/thali.ts` is the only reader — frame count,
+aspect, spin, the two focus rects and the five anchors — so re-running the
+pipeline moves the page, the alt text and the callouts together.
+
+Dish names are the one thing the pipeline cannot supply. The banner's headline
+fixes the bread; the rest are read off the photograph. They therefore live in
+`lib/thali.ts` and nowhere else, each carrying a `certain` flag, with the two
+least confident marked for verification. Correct a line there and the page, the
+alt text and the packing copy all follow.
+
+`scripts/gen_og_thali.py` bakes the share card at `public/og-thali.jpg` from the
+assembled still, so it is re-run whenever the pipeline is.
+
 ## Licence
 
 Code is MIT. Photography carries its own licences — see CREDITS.md.
