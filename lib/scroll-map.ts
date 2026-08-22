@@ -129,6 +129,22 @@ export const COMBO_PUSH = { from: 0.98, to: 1.14 } as const
  */
 export const PACK_ORDER = ['burger', 'fries', 'coffee', 'sauce-a', 'sauce-b'] as const
 
+/**
+ * The persistent burger's between-scene flights (phase 2).
+ *
+ * Segment boundaries are not tuned here — the flight controller measures them
+ * off the DOM every tick (a section's top crossing the viewport). This tunes
+ * only the feel of the flight itself.
+ */
+export const FLIGHT = {
+  /** film progress reached during the hero→01 flight: the spin starts in the air */
+  preSpin: 0.06,
+  /** vertical lift at the top of the hero→01 arc, as a fraction of viewport height */
+  arcVh: 0.06,
+  /** stow fade: opacity 1→0 across this tail of the stow beat (matches the trio) */
+  stowFade: [0.55, 1.0] as const,
+} as const
+
 /** Menu-card batch reveal — style guide §6 "stagger everything that's a set". */
 export const REVEAL = {
   cardsStagger: 0.07,

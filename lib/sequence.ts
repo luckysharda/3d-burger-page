@@ -27,6 +27,21 @@ export const STILL_ASSEMBLED = '/sequence/still-assembled.webp'
 /** aspect (w/h) of the exploded still The Stack annotates */
 export const EXPLODED_ASPECT = manifest.explodedAspect
 
+/** aspect (w/h) of the assembled still (frame 0's own crop) */
+export const ASSEMBLED_ASPECT = manifest.assembledAspect
+
+/**
+ * Where the two resting poses sit inside every registered frame, normalized
+ * 0-1 (the alpha bbox at threshold 24 of seq_000 / seq_061). The flight layer
+ * uses these as "focus" rects: the hero frames the assembled pose tightly,
+ * The Stack the exploded pose, and the scrub scenes the full union frame — so
+ * the one canvas can land pixel-true in slots of three different aspects.
+ */
+export type FocusRect = { x: number; y: number; w: number; h: number }
+export const FULL_RECT: FocusRect = { x: 0, y: 0, w: 1, h: 1 }
+export const ASSEMBLED_RECT: FocusRect = { x: 0.0079, y: 0.1734, w: 0.9842, h: 0.7405 }
+export const EXPLODED_RECT: FocusRect = { x: 0.1092, y: 0.0495, w: 0.5579, h: 0.94 }
+
 /** the film's own ingredient list, top → bottom */
 const LABELS: { id: string; label: string; sub: string }[] = [
   { id: 'crown', label: 'BRIOCHE BUN', sub: 'BUTTERED · GRIDDLE-TOASTED' },
