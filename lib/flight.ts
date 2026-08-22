@@ -14,7 +14,16 @@
  * transformed and resized layouts alike.
  */
 
-export type FlightSlotId = 'hero' | 'smash' | 'stack' | 'combo'
+export type FlightSlotId =
+  | 'hero'
+  | 'smash'
+  | 'stack'
+  | 'combo'
+  /* /special — the Chaisto Special thali */
+  | 'thaliHero'
+  | 'thaliSpin'
+  | 'thaliSpread'
+  | 'thaliPack'
 
 const slots = new Map<FlightSlotId, HTMLElement>()
 

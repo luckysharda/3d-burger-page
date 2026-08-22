@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Anton, Inter } from 'next/font/google'
+import { Anton, Inter, Yellowtail } from 'next/font/google'
 import '@/styles/globals.css'
 import SmoothScroll from '@/components/scene/SmoothScroll'
 import Nav from '@/components/nav/Nav'
@@ -10,6 +10,15 @@ const display = Anton({
   weight: '400',
   subsets: ['latin'],
   variable: '--font-anton',
+  display: 'swap',
+})
+
+// The signboard sets "Chaisto" in a brush script, not in the display face. The
+// logotype follows the signboard; headlines stay Anton.
+const script = Yellowtail({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-script',
   display: 'swap',
 })
 
@@ -45,7 +54,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${script.variable}`}>
       <body>
         <a
           href="#main"
