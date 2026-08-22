@@ -56,19 +56,40 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     }
     document.addEventListener('click', onClick)
 
+    // The browser performs its #hash scroll before hydration adds the pin
+    // spacers, stranding a deep link viewports short of its target. Re-land it
+    // after each refresh — but only until the user scrolls on their own.
+    let hashPending = window.location.hash.length > 1
+    const cancelHash = () => {
+      hashPending = false
+    }
+    window.addEventListener('wheel', cancelHash, { once: true, passive: true })
+    window.addEventListener('touchstart', cancelHash, { once: true, passive: true })
+    const settleHash = () => {
+      if (!hashPending) return
+      const el = document.getElementById(window.location.hash.slice(1))
+      if (el) lenis.scrollTo(el, { offset: -80, immediate: true })
+    }
+
     ScrollTrigger.refresh()
+    settleHash()
 
     // Anton arrives after first paint and changes every headline's height, which
     // moves each pin's start. Without this the scenes drift out of their sections.
     let alive = true
     if ('fonts' in document) {
       document.fonts.ready.then(() => {
-        if (alive) ScrollTrigger.refresh()
+        if (alive) {
+          ScrollTrigger.refresh()
+          settleHash()
+        }
       })
     }
 
     return () => {
       alive = false
+      window.removeEventListener('wheel', cancelHash)
+      window.removeEventListener('touchstart', cancelHash)
       document.removeEventListener('click', onClick)
       gsap.ticker.remove(raf)
       lenis.off('scroll', onScroll)

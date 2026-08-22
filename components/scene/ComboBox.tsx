@@ -115,7 +115,10 @@ function Face({
  * it starts; `delay` is its slot in the pack window.
  */
 const ITEMS = [
-  { id: 'burger', x: -0.5, y: 0.3, z: -0.02, drop: 1.5, delay: 0.0 },
+  // The burger does not drop from altitude like the rest: the flight layer
+  // has just carried the real one down into the tray, so the WebGL copy
+  // materialises in place with a short settle — a crossfade, not an arrival.
+  { id: 'burger', x: -0.5, y: 0.3, z: -0.02, drop: 0.32, delay: 0.0 },
   { id: 'fries', x: 0.06, y: 0.12, z: 0.14, drop: 1.35, delay: 0.16 },
   { id: 'coffee', x: 0.6, y: 0.36, z: -0.08, drop: 1.6, delay: 0.32 },
   { id: 'sauce-a', x: -0.16, y: -0.13, z: 0.42, drop: 0.9, delay: 0.5 },
@@ -231,17 +234,25 @@ export default function ComboBox({ scene }: Props) {
       if (!g) return
       const t = easeOut(clamp01((eased.current.pack - item.delay) / (1 - LAST_DELAY)))
       const shown = t * (1 - covered)
+      // burger only: hold invisible until the flight layer's stow fade is under
+      // way, then ramp in while it settles — two burgers must never read as
+      // separate objects (the fade windows meet around combo progress ≈ 0.52)
+      const ramp =
+        item.id === 'burger'
+          ? clamp01((eased.current.pack - 0.075) / 0.175)
+          : 1
+      const op = clamp01(shown * 5) * ramp
       g.position.set(item.x, lerp(item.y + item.drop, item.y, t), item.z)
       g.scale.setScalar(lerp(0.94, 1, t))
       const bb = billboards.current[i]
       if (bb) bb.quaternion.copy(billboardQ.current)
-      g.visible = shown > 0.004
+      g.visible = op > 0.004
       g.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined
         if (m) {
           m.transparent = true
           m.depthWrite = false
-          m.opacity = clamp01(shown * 5)
+          m.opacity = op
         }
       })
     })

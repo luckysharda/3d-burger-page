@@ -216,11 +216,16 @@ export default function BurgerFlight() {
       }
 
       // 0 while a section holds below → 1 at its pin start; clamped 1 while
-      // pinned (top = 0) and after. The pin spacers make the windows between
-      // pin-end and next-pin-start perfectly sequential.
-      const t1 = clamp01((vh - topSmash) / vh)
-      const t2 = clamp01((vh - topStack) / vh)
-      const t3 = clamp01((vh - topCombo) / vh)
+      // pinned and after. The pin spacers make the windows between pin-end and
+      // next-pin-start perfectly sequential. A pinned section's top can rest at
+      // a subpixel POSITIVE offset (fractional svh heights put pin starts
+      // between device pixels), which would hold t at 0.999… for the entire
+      // pin — the film would freeze and the pin segment never engage — so
+      // anything within 1px counts as arrived.
+      const approach = (top: number) => (top <= 1 ? 1 : clamp01((vh - top) / vh))
+      const t1 = approach(topSmash)
+      const t2 = approach(topStack)
+      const t3 = approach(topCombo)
       const p1 = sceneProgress('smash').current
       const p3 = sceneProgress('combo').current
 
