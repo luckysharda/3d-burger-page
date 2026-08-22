@@ -4,15 +4,13 @@ import Image from 'next/image'
 import { useRef } from 'react'
 import { gsap, useGSAP, EASE } from '@/lib/gsap'
 import { REVEAL, SECTION_ID } from '@/lib/scroll-map'
+import { flightSlotRef } from '@/lib/flight'
+import { ASSEMBLED_ASPECT, STILL_ASSEMBLED } from '@/lib/sequence'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import Eyebrow from '@/components/ui/Eyebrow'
 import DisplayHeading from '@/components/ui/DisplayHeading'
 import PillButton from '@/components/ui/PillButton'
 import GhostButton from '@/components/ui/GhostButton'
-
-/** LQIP inlined from public/hero/hero-burger-blur.txt — a client component can't read the FS. */
-const HERO_BLUR =
-  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAQABQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDG0+AvIJZIGkhGck5C59zVq9gikiYw24DjoEbcT+FP0/UbBdD+x3Urq5lLEKp4Hbmn2t/pkF7FKrsAh+8+ePwxWMovmTNlJcrMBwUYqwKsOoIwRRU+q3CXGqXU0TbkeQlW9RRWhmf/2Q=='
 
 /**
  * Static state that must be correct before (and without) JavaScript.
@@ -24,6 +22,18 @@ const HERO_BLUR =
  * - the media push-in is a CSS keyframe, not a tween: it starts at parse time so
  *   the LCP image is never gated on hydration, and globals.css already collapses
  *   animation-duration under prefers-reduced-motion, flattening it to the end state.
+ * - the burger is the flight layer's hero slot (phase 2): the still carries
+ *   data-flight-fallback and stays the truth until BurgerFlight has the same
+ *   frame decoded on its fixed canvas. That canvas paints above section content
+ *   and outside this section's overflow clip, so the slot must sit fully inside
+ *   the viewport — no bleed, nothing over it. Every .hero-slot height below is
+ *   a min() against both axes for exactly that reason, and the box is sized by
+ *   CSS alone, never by the image — CLS 0.
+ * - short-land (a phone on its side) must hold copy AND burger inside ~360px of
+ *   height: the copy paddings compress via the id-scoped block below, which
+ *   outranks the sm: utilities on the same elements, and its position at the
+ *   end of the sheet lets the short-land slot height win over the lg one when
+ *   a wide-but-short window matches both.
  *
  * Every colour here is a design token. Tailwind v4 emits an `@theme` variable
  * whenever the scanned source references it, and the `var(--color-ink-raised)`
@@ -41,15 +51,23 @@ const HERO_CSS = `
 @media (scripting:none){#${SECTION_ID.hero} .hl-line{color:var(--color-bone);text-shadow:none}}
 @keyframes heroMediaIn{0%{opacity:0;transform:scale(1.06)}38%{opacity:1}100%{opacity:1;transform:scale(1)}}
 #${SECTION_ID.hero} .hero-media{animation:heroMediaIn 900ms cubic-bezier(.16,1,.3,1) both}
+#${SECTION_ID.hero} .hero-slot{height:min(36svh,calc(88vw/${ASSEMBLED_ASPECT}))}
+@media (min-width:1024px){#${SECTION_ID.hero} .hero-slot{height:min(52svh,30vw)}}
+@media (orientation:landscape) and (max-height:520px){
+#${SECTION_ID.hero} .hero-slot{height:min(44svh,26vw)}
+#${SECTION_ID.hero} .hero-copy{padding-top:1rem;padding-bottom:1rem}
+#${SECTION_ID.hero} .hero-cta{margin-top:1rem}
+#${SECTION_ID.hero} .hero-hours{margin-top:.75rem}
+}
 `
 
-/** Left-hand scrim. Holds ~0.86 through the copy column, then lets the burger through. */
-const SCRIM =
-  'linear-gradient(90deg,var(--color-ink) 0%,var(--color-ink) 30%,color-mix(in srgb,var(--color-ink) 86%,transparent) 50%,color-mix(in srgb,var(--color-ink) 42%,transparent) 74%,transparent 100%)'
+/** SceneSmash's key light, held static — the flight carries the burger between two identical washes. */
+const GLOW =
+  'radial-gradient(circle, color-mix(in srgb, var(--color-orange) 20%, transparent) 0%, color-mix(in srgb, var(--color-orange-deep) 9%, transparent) 42%, transparent 70%)'
 
-/** Mobile only: softens the seam where the black copy block meets the photograph. */
-const TOP_FADE =
-  'linear-gradient(180deg,var(--color-ink) 0%,color-mix(in srgb,var(--color-ink) 55%,transparent) 46%,transparent 100%)'
+/** Grounding shadow: --ink over the glow reads as shadow, and vanishes against bare ink. */
+const GROUND =
+  'radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--color-ink) 78%, transparent) 0%, transparent 72%)'
 
 export default function Hero() {
   const root = useRef<HTMLElement>(null)
@@ -108,8 +126,10 @@ export default function Hero() {
       {/* ── COPY ─────────────────────────────────────────────────────────────
           Mobile: natural height, first in the column.
           lg: flex-1 fills the section, then pt-[16svh] biases the optical centre
-          down to ~62% of the viewport. z-10 keeps it over the absolute media. */}
-      <div className="relative z-10 flex w-full flex-col justify-start pt-7 pb-7 sm:pt-10 sm:pb-9 lg:flex-1 lg:justify-center lg:pt-[16svh] lg:pb-0">
+          down to ~62% of the viewport. The z-10 only orders stacking against the
+          decorative glow — copy and burger occupy separate regions, because the
+          flight canvas paints above anything that strays into the slot. */}
+      <div className="hero-copy relative z-10 flex w-full flex-col justify-start pt-7 pb-7 sm:pt-10 sm:pb-9 lg:flex-1 lg:justify-center lg:pt-[16svh] lg:pb-0">
         <div className="shell w-full">
           <div className="lg:grid lg:grid-cols-12 lg:gap-x-8">
             <div className="lg:col-span-6">
@@ -130,12 +150,15 @@ export default function Hero() {
                 data-hero-fade
                 className="body-copy mt-5 max-w-[34ch] text-[color:var(--bone-72)] sm:mt-6 lg:text-[length:1.0625rem]"
               >
-                Smashed on the flattop, stacked to order, out the window in six minutes.
+                Buttermilk-brined, fried crisp, stacked to order — out the window in six minutes.
               </p>
 
               {/* min-h-11 = 44px: the label tier + py-3 only makes ~37px on its
                   own, which is under the minimum touch target on a phone. */}
-              <div data-hero-fade className="mt-7 flex flex-wrap items-center gap-3 sm:mt-9">
+              <div
+                data-hero-fade
+                className="hero-cta mt-7 flex flex-wrap items-center gap-3 sm:mt-9"
+              >
                 <PillButton href={`#${SECTION_ID.lineup}`} className="min-h-11">
                   ORDER NOW
                 </PillButton>
@@ -148,7 +171,7 @@ export default function Hero() {
                   utility force-uppercases and this line reads as a sentence. */}
               <p
                 data-hero-fade
-                className="mt-7 text-[length:var(--t-label)] leading-[1.4] tracking-[0.06em] text-[color:var(--bone-72)] sm:mt-9"
+                className="hero-hours mt-7 text-[length:var(--t-label)] leading-[1.4] tracking-[0.06em] text-[color:var(--bone-72)] sm:mt-9"
               >
                 Open till 2am. Every night.
               </p>
@@ -157,37 +180,45 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* ── MEDIA ────────────────────────────────────────────────────────────
-          Mobile: takes the remaining column height, then -mb-[14svh] pushes its
-          own box past the clipped section edge so the bun runs off the bottom.
-          lg: pulled out of flow against the right rail, bottom extended 26% below
-          the frame for the same bleed. The box is always sized by CSS, never by
-          the image, so there is nothing to reflow — CLS 0. */}
-      <div className="relative z-0 -mb-[14svh] min-h-[40svh] w-full flex-1 overflow-hidden sm:min-h-[46svh] md:min-h-[52svh] lg:absolute lg:top-0 lg:right-0 lg:-bottom-[26%] lg:mb-0 lg:min-h-0 lg:w-[56%] lg:flex-none xl:w-[62%]">
-        <Image
-          src="/hero/hero-burger.jpg"
-          alt="Double smash burger with melted American cheese, bacon and grilled onions on a sesame brioche bun, on parchment over a dark walnut table"
-          fill
-          priority
-          sizes="(min-width: 1280px) 62vw, (min-width: 1024px) 56vw, 100vw"
-          placeholder="blur"
-          blurDataURL={HERO_BLUR}
-          className="hero-media object-cover object-[50%_46%]"
-        />
+      {/* ── BURGER ───────────────────────────────────────────────────────────
+          The flight layer's hero slot: the assembled still this page's one
+          burger lifts off from. The still is the no-JS / reduced-motion /
+          pre-decode truth; BurgerFlight fades it only once its canvas paints
+          the same frame in the same box.
+          Mobile: in flow under the copy, centred in the leftover column height —
+          the section grows rather than clips, so the box never leaves the page
+          edge-on. lg: pulled to the right rail; the top-[10svh]→bottom-0 band
+          centres the burger at 55svh. short-land: same right-rail treatment at
+          a size a 360px-tall window can hold whole. */}
+      <div className="hero-media pointer-events-none relative z-0 flex w-full flex-1 items-center justify-center pt-2 pb-[4svh] lg:absolute lg:top-[10svh] lg:right-[5vw] lg:bottom-0 lg:w-auto lg:flex-none lg:pt-0 lg:pb-0 short-land:absolute short-land:top-[6svh] short-land:right-[4vw] short-land:bottom-0 short-land:w-auto short-land:pt-0 short-land:pb-0">
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[26%] lg:hidden"
-          style={{ backgroundImage: TOP_FADE }}
-        />
+          ref={flightSlotRef('hero')}
+          className="hero-slot relative"
+          style={{ aspectRatio: ASSEMBLED_ASPECT }}
+        >
+          {/* hot key light behind the sandwich — SceneSmash's, held static */}
+          <div
+            aria-hidden="true"
+            className="absolute top-1/2 left-1/2 h-[150%] w-[150%] -translate-x-1/2 -translate-y-1/2 opacity-25 blur-[60px]"
+            style={{ background: GLOW }}
+          />
+          {/* grounding shadow under the heel */}
+          <div
+            aria-hidden="true"
+            className="absolute bottom-[1%] left-1/2 h-[7%] w-[72%] -translate-x-1/2 blur-md"
+            style={{ background: GROUND }}
+          />
+          <Image
+            src={STILL_ASSEMBLED}
+            alt="Assembled Chaisto crispy chicken burger — brioche bun, melted American cheese, pickles, lettuce, spicy mayo"
+            fill
+            priority
+            sizes="(min-width: 1024px) 42vw, 88vw"
+            className="object-contain"
+            data-flight-fallback="hero"
+          />
+        </div>
       </div>
-
-      {/* Desktop scrim. Keeps the headline off the parchment where the copy
-          column and the burger's left shoulder get close (worst case ~1024px). */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-[80%] lg:block"
-        style={{ backgroundImage: SCRIM }}
-      />
     </section>
   )
 }

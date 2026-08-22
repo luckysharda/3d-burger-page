@@ -6,6 +6,7 @@ import SceneShakes from '@/components/sections/SceneShakes'
 import Lineup from '@/components/sections/Lineup'
 import Marquee from '@/components/sections/Marquee'
 import Footer from '@/components/sections/Footer'
+import BurgerFlight from '@/components/scene/BurgerFlight'
 
 export default function Page() {
   return (
@@ -18,6 +19,7 @@ export default function Page() {
       <Lineup />
       <Marquee />
       <Footer />
+      <BurgerFlight />
     </>
   )
 }

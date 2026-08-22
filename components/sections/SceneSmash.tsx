@@ -4,11 +4,11 @@ import Image from 'next/image'
 import { useRef } from 'react'
 import Eyebrow from '@/components/ui/Eyebrow'
 import DisplayHeading from '@/components/ui/DisplayHeading'
-import SequenceCanvas, { type SequenceHandle } from '@/components/scene/SequenceCanvas'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
-import { gsap, useGSAP, beat, invLerp } from '@/lib/gsap'
+import { flightSlotRef } from '@/lib/flight'
+import { gsap, useGSAP, beat } from '@/lib/gsap'
 import { BEATS, SECTION_ID } from '@/lib/scroll-map'
-import { SEQ, seqSrc, STILL_EXPLODED } from '@/lib/sequence'
+import { SEQ, STILL_EXPLODED } from '@/lib/sequence'
 import { prefersReducedMotion, useReducedMotion } from '@/lib/reduced-motion'
 
 /**
@@ -17,7 +17,10 @@ import { prefersReducedMotion, useReducedMotion } from '@/lib/reduced-motion'
  * The film is the asset: ~60 registered alpha cutouts of the chicken sandwich
  * slowly turning while its ingredients separate — gently, precisely, holding
  * alignment and scale, because that is literally what was photographed. Scroll
- * maps onto the frame index; there is no synthetic motion on top.
+ * maps onto the frame index; there is no synthetic motion on top. The burger
+ * itself is painted by the persistent flight layer (see
+ * components/scene/BurgerFlight.tsx) — this section owns the slot rect, the
+ * glow and the copy, nothing more.
  *
  *   0.00–0.72  scrub    assembled → slow spin → fully separated
  *   0.72–1.00  copy     the right-hand block lands; the sandwich holds
@@ -30,7 +33,6 @@ export default function SceneSmash() {
   const slot = useRef<HTMLDivElement>(null)
   const copy = useRef<HTMLDivElement>(null)
   const glow = useRef<HTMLDivElement>(null)
-  const seq = useRef<SequenceHandle>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
   const reduced = useReducedMotion()
 
@@ -79,8 +81,7 @@ export default function SceneSmash() {
     section,
     slot,
     onUpdate: (p) => {
-      // the whole film scrubs across the dolly + explode windows
-      seq.current?.draw(invLerp(BEATS.smash.dolly[0], BEATS.smash.explode[1], p))
+      // the film frame is the flight layer's job — it reads sceneProgress('smash')
       tl.current?.progress(beat(p, BEATS.smash.copy))
       if (glow.current) {
         const d = beat(p, BEATS.smash.dolly)
@@ -109,27 +110,23 @@ export default function SceneSmash() {
         }}
       />
 
-      {/* the film itself, contained by its own aspect so it can never distort */}
+      {/* the slot the flight layer paints into — its own aspect so the film can
+          never distort. Empty when the flight owns it: the canvas sits above. */}
       <div
-        ref={slot}
+        ref={(el) => {
+          slot.current = el
+          flightSlotRef('smash')(el)
+        }}
         className="pointer-events-none absolute left-[8vw] top-1/2 h-[86svh] -translate-y-1/2 max-lg:left-1/2 max-lg:top-[36%] max-lg:h-[52svh] max-lg:-translate-x-1/2 short-land:h-[78svh]"
         style={{ aspectRatio: SEQ.aspect }}
       >
-        {reduced ? (
+        {reduced && (
           <Image
             src={STILL_EXPLODED}
             alt=""
             fill
             sizes="(min-width: 1024px) 40vw, 70vw"
             className="object-contain"
-          />
-        ) : (
-          <SequenceCanvas
-            ref={seq}
-            storeKey="burger"
-            frames={SEQ.frames}
-            src={seqSrc}
-            className="h-full w-full"
           />
         )}
       </div>

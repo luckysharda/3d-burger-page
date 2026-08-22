@@ -6,6 +6,7 @@ import Callout from '@/components/ui/Callout'
 import DisplayHeading from '@/components/ui/DisplayHeading'
 import Eyebrow from '@/components/ui/Eyebrow'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
+import { flightSlotRef } from '@/lib/flight'
 import { CALLOUTS, EXPLODED_ASPECT, STILL_EXPLODED } from '@/lib/sequence'
 import { beat, gsap, useGSAP } from '@/lib/gsap'
 import { BEATS, REVEAL, SECTION_ID } from '@/lib/scroll-map'
@@ -176,11 +177,19 @@ export default function Stack() {
 
           {/* centre: the exploded still from the film + its leader lines */}
           <div
-            ref={slot}
+            ref={(el) => {
+              slot.current = el
+              flightSlotRef('stack')(el)
+            }}
             className="relative mx-auto h-[var(--fig-h)]"
             style={{ aspectRatio: EXPLODED_ASPECT }}
           >
+            {/* alt-text carrier and the reduced-motion / no-JS / pre-decode
+                truth. The flight fades it out only once the film's last frame
+                has decoded and paints the identical pose in its place, so the
+                leader lines keep pointing at the same layers. */}
             <Image
+              data-flight-fallback="stack"
               src={STILL_EXPLODED}
               alt="The chicken sandwich exploded into its eight layers: brioche crown, spicy mayo, lettuce, pickles, American cheese, crispy chicken fillet, spicy mayo, toasted bun base"
               fill

@@ -6,11 +6,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import DisplayHeading from '@/components/ui/DisplayHeading'
 import Eyebrow from '@/components/ui/Eyebrow'
-import SequenceCanvas, { type SequenceHandle } from '@/components/scene/SequenceCanvas'
 import { useSceneTrigger } from '@/components/scene/useSceneTrigger'
+import { flightSlotRef } from '@/lib/flight'
 import { beat, clamp01, gsap, lerp, useGSAP } from '@/lib/gsap'
-import { BEATS, SECTION_ID } from '@/lib/scroll-map'
-import { SEQ, seqSrc } from '@/lib/sequence'
+import { BEATS, FLIGHT, SECTION_ID } from '@/lib/scroll-map'
+import { SEQ } from '@/lib/sequence'
 import { prefersReducedMotion, useReducedMotion } from '@/lib/reduced-motion'
 
 /**
@@ -37,7 +37,6 @@ export default function SceneCombo() {
   const trio = useRef<HTMLDivElement>(null)
   const friesEl = useRef<HTMLImageElement>(null)
   const coffeeEl = useRef<HTMLImageElement>(null)
-  const seq = useRef<SequenceHandle>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
   const trioWrap = useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = useState(false)
@@ -71,16 +70,18 @@ export default function SceneCombo() {
     id: 'combo',
     section,
     slot,
-    // the trio lives in a body portal (see below); it only exists during the pin
+    // the trio lives in a body portal (see below). Visibility, never display:
+    // display:none zeroes every rect, and the flight must measure the combo
+    // slot before the pin — it flies toward it across the whole previous
+    // viewport of scroll.
     onPinToggle: (active) => {
-      if (trioWrap.current) trioWrap.current.style.display = active ? 'block' : 'none'
+      if (trioWrap.current) trioWrap.current.style.visibility = active ? 'visible' : 'hidden'
     },
     onUpdate: (p) => {
       tl.current?.progress(beat(p, BEATS.combo.copy))
 
-      // the film in reverse: exploded → assembled
-      const a = beat(p, BEATS.combo.assemble)
-      seq.current?.draw(1 - a)
+      // the film in reverse (exploded → assembled) is the flight layer's job —
+      // it reads sceneProgress('combo') against BEATS.combo.assemble itself
 
       // sides slide in once the sandwich is coming together
       const s = beat(p, BEATS.combo.sides)
@@ -97,7 +98,10 @@ export default function SceneCombo() {
       const st = beat(p, BEATS.combo.stow)
       if (trio.current) {
         trio.current.style.transform = `translate(${lerp(0, -6, st)}vw, ${lerp(0, 26, st)}svh) scale(${lerp(1, 0.3, st)})`
-        trio.current.style.opacity = String(1 - clamp01((st - 0.55) / 0.45))
+        // FLIGHT.stowFade is shared with the flight layer so the two fades can never drift
+        trio.current.style.opacity = String(
+          1 - clamp01((st - FLIGHT.stowFade[0]) / (FLIGHT.stowFade[1] - FLIGHT.stowFade[0])),
+        )
       }
 
       if (handoff.current) {
@@ -137,15 +141,17 @@ export default function SceneCombo() {
       {/* The assembling trio portals to <body>: the pinned section carries a
           transform, making it a stacking context whose entire contents paint
           below the fixed WebGL canvas — no z-index inside can win. From the
-          body, z-[5] sits above the canvas (z-[1]) and below the nav. It only
-          exists while this scene's pin is active (see onPinToggle). */}
+          body, z-[5] sits above the canvas (z-[1]) and below the nav. Hidden
+          via visibility, never display: the flight measures the combo slot's
+          rect while still flying in from the previous scene, and display:none
+          would zero it. The pin only toggles paint (see onPinToggle). */}
       {!reduced &&
         mounted &&
         createPortal(
           <div
             ref={trioWrap}
             aria-hidden="true"
-            style={{ display: 'none' }}
+            style={{ visibility: 'hidden' }}
             className="pointer-events-none fixed inset-0 z-[5]"
           >
             <div
@@ -158,16 +164,10 @@ export default function SceneCombo() {
                 alt=""
                 className="h-[52%] w-auto opacity-0"
               />
-              <div className="h-full" style={{ aspectRatio: SEQ.aspect }}>
-                <SequenceCanvas
-                  ref={seq}
-                  storeKey="burger"
-                  frames={SEQ.frames}
-                  src={seqSrc}
-                  initial={1}
-                  className="h-full w-full"
-                />
-              </div>
+              {/* the flight paints the burger into this slot; the stow
+                  transform shrinking it toward the tray IS the burger-into-box
+                  move — no separate animation */}
+              <div ref={flightSlotRef('combo')} className="h-full" style={{ aspectRatio: SEQ.aspect }} />
               <img
                 ref={coffeeEl}
                 src="/box/iced-coffee.png"

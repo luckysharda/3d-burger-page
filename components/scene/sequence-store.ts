@@ -15,6 +15,7 @@
 type Store = {
   images: (HTMLImageElement | null)[]
   started: boolean
+  inFlight: Set<number>
   listeners: Set<() => void>
 }
 
@@ -23,10 +24,45 @@ const stores = new Map<string, Store>()
 function get(key: string, frames: number): Store {
   let s = stores.get(key)
   if (!s) {
-    s = { images: new Array(frames).fill(null), started: false, listeners: new Set() }
+    s = {
+      images: new Array(frames).fill(null),
+      started: false,
+      inFlight: new Set(),
+      listeners: new Set(),
+    }
     stores.set(key, s)
   }
   return s
+}
+
+/**
+ * Load one frame ahead of the full pump — the flight layer needs the two
+ * resting poses (0 and frames-1) before scroll intent fires. No-op if the
+ * frame is decoded or already in flight; the pump skips decoded frames, so a
+ * primed frame is never fetched twice.
+ */
+export function primeFrame(
+  key: string,
+  frames: number,
+  src: (i: number) => string,
+  i: number,
+): void {
+  const s = get(key, frames)
+  if (s.images[i] || s.inFlight.has(i)) return
+  s.inFlight.add(i)
+  void (async () => {
+    try {
+      const img = new window.Image()
+      img.src = src(i)
+      await img.decode()
+      s.images[i] = img
+      s.listeners.forEach((l) => l())
+    } catch {
+      /* a missing frame degrades to its neighbour */
+    } finally {
+      s.inFlight.delete(i)
+    }
+  })()
 }
 
 export function subscribeFrames(
@@ -48,6 +84,8 @@ export function subscribeFrames(
     const pump = async () => {
       while (cursor < order.length) {
         const i = order[cursor++]
+        // primed frames are already decoded; only a failed prime is retried
+        if (s.images[i]) continue
         try {
           const img = new window.Image()
           img.src = src(i)

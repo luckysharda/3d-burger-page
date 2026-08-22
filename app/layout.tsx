@@ -23,11 +23,11 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://chaisto.example'),
   title: 'Chaisto — Made Fresh. Made Bold.',
   description:
-    'Smashed on the flattop, stacked to order, out the window in six minutes. Burgers, loaded fries and overtime shakes. Open till 2am, every night.',
+    'Buttermilk-brined chicken, fried crisp and stacked to order — out the window in six minutes. Burgers, loaded fries and overtime shakes. Open till 2am, every night.',
   openGraph: {
     title: 'Chaisto — Made Fresh. Made Bold.',
-    description: 'Smashed on the flattop, stacked to order, out the window in six minutes.',
-    images: ['/hero/hero-burger.jpg'],
+    description: 'Buttermilk-brined chicken, fried crisp and stacked to order — out the window in six minutes.',
+    images: ['/og-card.jpg'],
     type: 'website',
   },
 }
