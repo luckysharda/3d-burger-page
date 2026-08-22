@@ -79,7 +79,10 @@ export function useSceneTrigger(opts: {
         sceneProgress(id).current = 1
         const st = mount(el)
         cb.current?.(1)
-        return () => st.kill()
+        return () => {
+          st.kill()
+          setSceneActive(id, false)
+        }
       }
 
       const st = ScrollTrigger.create({
@@ -119,6 +122,10 @@ export function useSceneTrigger(opts: {
       return () => {
         st.kill()
         mountST.kill()
+        // ScrollTrigger.kill() does not fire onToggle, so a scene whose section
+        // is unmounted — a client-side route change — would stay in the active
+        // set and keep rendering over the next page. Retire it explicitly.
+        setSceneActive(id, false)
       }
     },
     { scope: section, dependencies: [id] },

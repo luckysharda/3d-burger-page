@@ -1,51 +1,51 @@
 {
   "frames": 60,
-  "aspect": 0.9373,
+  "aspect": 0.9505,
   "spinDeg": 72.0,
   "anchors": {
     "dahi": {
-      "nx": 0.7354,
-      "ny": 0.6795,
-      "nxRight": 0.9015,
-      "nxLeft": 0.5693
+      "nx": 0.7361,
+      "ny": 0.6662,
+      "nxRight": 0.9035,
+      "nxLeft": 0.5687
     },
     "gatte": {
-      "nx": 0.3645,
-      "ny": 0.7209,
-      "nxRight": 0.5645,
-      "nxLeft": 0.1645
+      "nx": 0.3634,
+      "ny": 0.7165,
+      "nxRight": 0.565,
+      "nxLeft": 0.1619
     },
     "lehsun": {
-      "nx": 0.8063,
-      "ny": 0.3493,
-      "nxRight": 0.9206,
-      "nxLeft": 0.6919
+      "nx": 0.7988,
+      "ny": 0.3273,
+      "nxRight": 0.9141,
+      "nxLeft": 0.6836
     },
     "hari": {
-      "nx": 0.2061,
-      "ny": 0.4163,
-      "nxRight": 0.3389,
-      "nxLeft": 0.0734
+      "nx": 0.1959,
+      "ny": 0.4086,
+      "nxRight": 0.3297,
+      "nxLeft": 0.0621
     },
     "roti": {
-      "nx": 0.4792,
-      "ny": 0.1866,
-      "nxRight": 0.7964,
-      "nxLeft": 0.1619
+      "nx": 0.465,
+      "ny": 0.1681,
+      "nxRight": 0.776,
+      "nxLeft": 0.1539
     }
   },
   "assembledRect": {
-    "x": 0.2081,
-    "y": 0.183,
-    "w": 0.5779,
-    "h": 0.6307
+    "x": 0.2,
+    "y": 0.1635,
+    "w": 0.5814,
+    "h": 0.6442
   },
   "explodedRect": {
-    "x": 0.0605,
-    "y": 0.0065,
-    "w": 0.8709,
-    "h": 0.9379
+    "x": 0.0488,
+    "y": 0.0066,
+    "w": 0.8767,
+    "h": 0.9381
   },
-  "assembledAspect": 0.8584,
-  "explodedAspect": 0.8699
+  "assembledAspect": 0.8576,
+  "explodedAspect": 0.8881
 }

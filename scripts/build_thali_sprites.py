@@ -107,12 +107,26 @@ for i, k in sorted(enumerate(names), key=lambda t: t[1] == 'roti'):
         # or a crescent of gravy rides along on the bread
         taken = np.zeros((H, W), bool)
         for mm in masks.values(): taken |= mm
-        m = food & (own == i) & ~ndi.binary_dilation(taken, np.ones((5, 5)))
+        # The bread is golden; the shaded plate the Voronoi hands it along its
+        # right edge is teal, and joined too broadly for erosion to part. Warmth
+        # is the honest test — char spots that fail it are interior and come
+        # back with the hole fill.
+        warm_food = a[..., 0] > a[..., 2] + 25
+        m = food & (own == i) & warm_food & ~ndi.binary_dilation(taken, np.ones((5, 5)))
         lab, n = ndi.label(m)
         if n:
             sizes = ndi.sum(m, lab, range(1, n + 1))
             m = lab == (np.argmax(sizes) + 1)
         m = ndi.binary_closing(m, np.ones((19, 19)))
+        # The closing that joins the two breads also welds on a thin crescent of
+        # plate along their shadow line. Erode until such threads part, keep the
+        # body, then grow back inside the original mask: the bread is unchanged,
+        # the thread is gone.
+        core = ndi.binary_erosion(m, np.ones((13, 13)))
+        lab0, n0 = ndi.label(core)
+        if n0:
+            sz0 = ndi.sum(core, lab0, range(1, n0 + 1))
+            m = ndi.binary_propagation(lab0 == (np.argmax(sz0) + 1), mask=m)
     else:
         # Every bowl is an ellipse, and its measured box IS that ellipse's
         # bounding box, so the shape prior beats any threshold: the pale rim

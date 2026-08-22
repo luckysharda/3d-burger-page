@@ -1,7 +1,8 @@
 'use client'
 
 import Lenis from 'lenis'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { usePathname } from 'next/navigation'
 import { gsap, ScrollTrigger } from '@/lib/gsap'
 import { LENIS } from '@/lib/scroll-map'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
@@ -16,6 +17,20 @@ import { invalidateStage } from './frame'
  * page becomes an ordinary document scroll.
  */
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const lenisRef = useRef<Lenis | null>(null)
+  const firstPath = useRef(pathname)
+
+  // The layout persists across a client-side route change, so Lenis is never
+  // rebuilt and ScrollTrigger keeps positions measured against the page that
+  // just unmounted. Land at the top of the new page and re-measure once.
+  useEffect(() => {
+    if (pathname === firstPath.current) return
+    firstPath.current = pathname
+    lenisRef.current?.scrollTo(0, { immediate: true })
+    ScrollTrigger.refresh()
+  }, [pathname])
+
   useEffect(() => {
     if (prefersReducedMotion()) {
       ScrollTrigger.refresh()
@@ -29,6 +44,8 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       touchMultiplier: LENIS.touchMultiplier,
       autoRaf: false,
     })
+
+    lenisRef.current = lenis
 
     if (process.env.NODE_ENV !== 'production') {
       ;(window as unknown as Record<string, unknown>).__lenis = lenis
@@ -94,6 +111,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       gsap.ticker.remove(raf)
       lenis.off('scroll', onScroll)
       lenis.destroy()
+      lenisRef.current = null
     }
   }, [])
 
