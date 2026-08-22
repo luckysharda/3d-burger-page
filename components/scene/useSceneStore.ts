@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import type { SceneId } from '@/lib/scroll-map'
+import { SCENE_IDS, type SceneId } from '@/lib/scroll-map'
 
 /**
  * A tiny external store for scene activation.
@@ -12,21 +12,15 @@ import type { SceneId } from '@/lib/scroll-map'
 
 type Progress = { current: number }
 
-const progress: Record<SceneId, Progress> = {
-  smash: { current: 0 },
-  stack: { current: 0 },
-  combo: { current: 0 },
-  shakes: { current: 0 },
-}
+const progress = Object.fromEntries(
+  SCENE_IDS.map((id) => [id, { current: 0 }]),
+) as Record<SceneId, Progress>
 
 /** DOM rect each scene should render into, written by the section, read in useFrame. */
 export type Slot = { x: number; y: number; w: number; h: number } | null
-const slots: Record<SceneId, { current: Slot }> = {
-  smash: { current: null },
-  stack: { current: null },
-  combo: { current: null },
-  shakes: { current: null },
-}
+const slots = Object.fromEntries(
+  SCENE_IDS.map((id) => [id, { current: null }]),
+) as Record<SceneId, { current: Slot }>
 
 let active: SceneId[] = []
 const listeners = new Set<() => void>()

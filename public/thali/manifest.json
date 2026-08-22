@@ -1,0 +1,51 @@
+{
+  "frames": 60,
+  "aspect": 0.9373,
+  "spinDeg": 72.0,
+  "anchors": {
+    "dahi": {
+      "nx": 0.7354,
+      "ny": 0.6795,
+      "nxRight": 0.9015,
+      "nxLeft": 0.5693
+    },
+    "gatte": {
+      "nx": 0.3645,
+      "ny": 0.7209,
+      "nxRight": 0.5645,
+      "nxLeft": 0.1645
+    },
+    "lehsun": {
+      "nx": 0.8063,
+      "ny": 0.3493,
+      "nxRight": 0.9206,
+      "nxLeft": 0.6919
+    },
+    "hari": {
+      "nx": 0.2061,
+      "ny": 0.4163,
+      "nxRight": 0.3389,
+      "nxLeft": 0.0734
+    },
+    "roti": {
+      "nx": 0.4792,
+      "ny": 0.1866,
+      "nxRight": 0.7964,
+      "nxLeft": 0.1619
+    }
+  },
+  "assembledRect": {
+    "x": 0.2081,
+    "y": 0.183,
+    "w": 0.5779,
+    "h": 0.6307
+  },
+  "explodedRect": {
+    "x": 0.0605,
+    "y": 0.0065,
+    "w": 0.8709,
+    "h": 0.9379
+  },
+  "assembledAspect": 0.8584,
+  "explodedAspect": 0.8699
+}

@@ -7,7 +7,26 @@
  * Scene ids double as WebGL scene keys (see components/scene/useSceneStore.ts).
  */
 
-export type SceneId = 'smash' | 'stack' | 'combo' | 'shakes'
+export type SceneId =
+  | 'smash'
+  | 'stack'
+  | 'combo'
+  | 'shakes'
+  /* /special — the Chaisto Special thali */
+  | 'thaliSpin'
+  | 'thaliSpread'
+  | 'thaliPack'
+  | 'thaliSeal'
+
+/**
+ * Every scene id, once. Records keyed by SceneId are built from this list
+ * rather than hand-enumerated, so adding a scene cannot leave a store half
+ * populated.
+ */
+export const SCENE_IDS = [
+  'smash', 'stack', 'combo', 'shakes',
+  'thaliSpin', 'thaliSpread', 'thaliPack', 'thaliSeal',
+] as const satisfies readonly SceneId[]
 
 /** GSAP scrub value. The ~1s lag is what gives the layers weight. Never `true`. */
 export const SCRUB = 1 as const
@@ -30,6 +49,10 @@ export const PIN = {
   stack: { desktop: 150, mobile: 110 },
   combo: { desktop: 180, mobile: 120 },
   shakes: { desktop: 160, mobile: 110 },
+  thaliSpin: { desktop: 200, mobile: 130 },
+  thaliSpread: { desktop: 150, mobile: 110 },
+  thaliPack: { desktop: 180, mobile: 120 },
+  thaliSeal: { desktop: 150, mobile: 110 },
 } as const satisfies Record<SceneId, { desktop: number; mobile: number }>
 
 export const MOBILE_QUERY = '(max-width: 767px)'
@@ -80,6 +103,39 @@ export const BEATS = {
     /** the same packed box, played in reverse — the lid comes down and seals */
     close: [0.1, 0.72],
     /** copy enters from the left this time */
+    copy: [0.32, 0.58],
+    hold: [0.7, 1.0],
+  },
+
+  /* ── /special ─────────────────────────────────────────────────────────── */
+  thaliSpin: {
+    /** the platter turns while the dishes ease out onto their spokes */
+    turn: [0.0, 0.74],
+    /** right-hand copy lands; the spread holds */
+    copy: [0.74, 1.0],
+  },
+  thaliSpread: {
+    settle: [0.0, 0.24],
+    /** leaders draw out to each dish, labels fade in behind them */
+    annotate: [0.2, 0.78],
+    hold: [0.78, 1.0],
+  },
+  thaliPack: {
+    /** the lid swings back off the empty tray */
+    open: [0.02, 0.22],
+    /** the film in reverse: the dishes gather back onto the platter */
+    gather: [0.03, 0.34],
+    /** the chaas comes in from the side */
+    sides: [0.16, 0.4],
+    /** the platter shrinks toward the tray mouth and hands off */
+    stow: [0.38, 0.52],
+    /** the WebGL items settle into the tray */
+    pack: [0.46, 0.86],
+    copy: [0.52, 0.72],
+    handoff: [0.86, 1.0],
+  },
+  thaliSeal: {
+    close: [0.1, 0.72],
     copy: [0.32, 0.58],
     hold: [0.7, 1.0],
   },
@@ -145,6 +201,17 @@ export const FLIGHT = {
   stowFade: [0.55, 1.0] as const,
 } as const
 
+/**
+ * The thali's flight. Its pre-spin is smaller than the burger's: the platter
+ * is wide, so the same fraction of turn reads as much more movement in the
+ * hero, and the brief asks for the spin to start gently.
+ */
+export const THALI_FLIGHT = {
+  preSpin: 0.04,
+  arcVh: 0.05,
+  stowFade: [0.55, 1.0] as const,
+} as const
+
 /** Menu-card batch reveal — style guide §6 "stagger everything that's a set". */
 export const REVEAL = {
   cardsStagger: 0.07,
@@ -175,6 +242,11 @@ export const SECTION_ID = {
   stack: 'the-stack',
   combo: 'scene-combo',
   shakes: 'scene-shakes',
+  thaliHero: 'thali-hero',
+  thaliSpin: 'thali-spin',
+  thaliSpread: 'thali-spread',
+  thaliPack: 'thali-pack',
+  thaliSeal: 'thali-seal',
   lineup: 'the-lineup',
   marquee: 'marquee',
   footer: 'footer',
