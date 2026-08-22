@@ -63,10 +63,20 @@ Sections never position 3D themselves. Each publishes a plain DOM rect — a
 (`components/scene/useDomSync.ts`). Layout stays a pure CSS problem, so the 3D
 lands correctly at every breakpoint for free, including on orientation change.
 
-The sandwich itself is not WebGL at all. It draws on plain 2D canvases
-(`components/scene/SequenceCanvas.tsx`) — sixty-odd frames as GPU textures
+The sandwich itself is not WebGL at all. It draws on ONE plain 2D canvas
+(`components/scene/BurgerFlight.tsx`) — sixty-odd frames as GPU textures
 would be >100MB of VRAM for something a 2D context composites for free. The
 one-canvas rule is about WebGL contexts.
+
+Phase 2 made that canvas the page's single persistent burger: a fixed
+"flight layer" that measures each section's slot rect live every tick and
+flies the one burger between them — assembled in the hero, lifted off with a
+small arc, scrubbed apart in scene 01, held exploded under The Stack's
+callouts, scrubbed back together over the combo box, and crossfaded into the
+tray as the WebGL copy materialises in place. Sections only own slots
+(`lib/flight.ts`); motion is compositor-only (the canvas repaints solely on
+frame change), and each pose maps onto its slot through a measured focus
+rect (`ASSEMBLED_RECT` / `EXPLODED_RECT` in `lib/sequence.ts`).
 
 Text is always real DOM. Only the combo box and the items packed into it live
 in WebGL.
@@ -233,7 +243,7 @@ client's own footage:
   computed across the whole selection — per-frame cropping would re-centre each
   frame on its own content, and the scrub would jitter.
 - **AVIF at 2.08MB total**, against the brief's 2.4MB budget.
-- **Scrubbed on a 2D canvas** (`components/scene/SequenceCanvas.tsx`). A scrub
+- **Scrubbed on a 2D canvas** (`components/scene/BurgerFlight.tsx`). A scrub
   lands between frames, so the draw paints `floor(f)` at full alpha and
   `ceil(f)` at the fractional alpha on top — two `drawImage` calls erase the
   stepping between adjacent rotated frames on a slow scroll.
