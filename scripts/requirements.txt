@@ -1,0 +1,10 @@
+# The asset pipeline's Python side. The scripts under scripts/ are run out of a
+# local virtualenv the repo does not vendor:
+#
+#   python3 -m venv .venv && ./.venv/bin/pip install -r scripts/requirements.txt
+#
+# Pillow needs AVIF support for the sequence encoders — check with
+#   ./.venv/bin/python -c "from PIL import features; print(features.check('avif'))"
+pillow>=11
+numpy>=2
+scipy>=1.14

@@ -308,6 +308,7 @@ banner's left. Three scripts turn that into a sixty-frame turntable, and
 `lib/thali.ts` is the one module that reads what they write.
 
 ```bash
+python3 -m venv .venv && ./.venv/bin/pip install -r scripts/requirements.txt
 ./.venv/bin/python scripts/build_thali_assets.py    # rectify  -> work/artwork.png + geometry.json
 ./.venv/bin/python scripts/build_thali_sprites.py   # cut      -> work/sprites/ + the clean plate
 ./.venv/bin/python scripts/build_thali_sequence.py  # render   -> public/thali/ + manifest.json
